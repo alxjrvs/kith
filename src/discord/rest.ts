@@ -137,6 +137,18 @@ export function getGuildMember(env: BotAuth, guildId: string, userId: string) {
   return discordFetch<GuildMember>(env, `/guilds/${guildId}/members/${userId}`);
 }
 
+/**
+ * Give somebody a role, with the bot token. Discord treats this as idempotent:
+ * a member who already holds it is answered the same. Needs Manage Roles, and
+ * the bot's own role above the one it gives.
+ */
+export function addGuildMemberRole(env: BotAuth, guildId: string, userId: string, roleId: string) {
+  return discordFetch<void>(env, `/guilds/${guildId}/members/${userId}/roles/${roleId}`, {
+    method: "PUT",
+    headers: { "X-Audit-Log-Reason": "Signed up on Kith" },
+  });
+}
+
 /** 404 / 10007 — not in the guild. Not an error; an answer. */
 export function isUnknownMember(error: unknown): boolean {
   const failure = asDiscordFailure(error);

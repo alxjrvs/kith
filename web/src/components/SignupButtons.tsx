@@ -53,9 +53,14 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
         ) : null}
         {invite ? (
           <>
-            <p className="muted">You've been let in. Join the server to find the game's channel.</p>
+            <p className="muted">You've been let in. Join the server, then head to the game's channel.</p>
             {invite}
           </>
+        ) : null}
+        {listing.channelUrl ? (
+          <a className={`btn${size}`} href={listing.channelUrl} target="_blank" rel="noopener">
+            Go to the game's scheduling channel
+          </a>
         ) : null}
         {error}
       </div>

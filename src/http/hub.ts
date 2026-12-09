@@ -18,7 +18,9 @@ import { loadProjectionTarget } from "../projection/target.ts";
 import { takesIntent } from "../sessions/lifecycle.ts";
 import type { InteractionUser } from "../discord/types.ts";
 import { cmsSections, toMarkdown } from "../cms/content.ts";
-import { atTheDoor, checkLater, serverStatusFor } from "../hub/server-door.ts";
+import { atTheDoor, checkLater, isProvisional, serverStatusFor } from "../hub/server-door.ts";
+import { roleJob } from "../hub/game-role.ts";
+import { rearm } from "../jobs/arm.ts";
 import { SUGGESTION_MAX, gameFor, leaveSuggestion, pressStopSign } from "../hub/safety.ts";
 import { SESSION_TITLE_MAX, nameSession } from "../sessions/title.ts";
 import { InvalidCharacter, characterFrom, putOwnCharacter } from "../hub/characters.ts";
@@ -170,6 +172,15 @@ export function hubRoutes() {
     const outcome =
       action === "out" ? await leaveForming(c.env, id, actor.id) : await joinForming(c.env, id, actor.id, action);
     if (outcome === "not-forming") return c.json({ error: "That campaign has stopped taking signups." }, 409);
+    // Newly signed up and in the server (or not known not to be): the game's
+    // role. Somebody waiting at the door gets it when they arrive instead. A
+    // repeat click ("unchanged") gives nothing, so a role a GM took off stays off.
+    if (
+      (outcome === "seated" || outcome === "waitlisted" || outcome === "interested") &&
+      !(await isProvisional(c.env, actor.id))
+    ) {
+      await rearm(db(c.env), [roleJob(actor.id, id)]);
+    }
     return c.json({ outcome, listing: await listingFor(c.env, "campaign", id, c.get("viewer")) });
   });
 
