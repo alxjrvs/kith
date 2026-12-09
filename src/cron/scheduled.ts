@@ -13,6 +13,7 @@ import { syncGamesFromCms } from "../cms/sync.ts";
  * Dispatching by time costs nothing: the minute tick runs anyway.
  */
 import { pruneFunnel } from "../obs/funnel.ts";
+import { pruneViews } from "../obs/views.ts";
 
 export type Tick = "drain" | "cms" | "horizon" | "watch-renew" | "reconcile";
 
@@ -73,6 +74,11 @@ export async function handleScheduled(event: ScheduledController, env: Env): Pro
           await pruneFunnel(env, Math.floor(event.scheduledTime / 1000));
         } catch (error) {
           console.error("funnel: prune failed", error);
+        }
+        try {
+          await pruneViews(env, new Date(event.scheduledTime));
+        } catch (error) {
+          console.error("views: prune failed", error);
         }
         break;
 

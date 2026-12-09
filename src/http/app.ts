@@ -27,6 +27,7 @@ import { errorPage, loginLinkPage } from "../console/login-link-page.ts";
 import { getUser } from "../db/users.ts";
 import { confirmClaimsFor } from "../hub/interest-claims.ts";
 import { funnelView, track } from "../obs/funnel.ts";
+import { viewsByPage } from "../obs/views.ts";
 import { deleteUserData, describeReceipt } from "../privacy/delete.ts";
 import { feedFor, gameFeedFor, icsResponse } from "../ics/feed.ts";
 import { feedsPanel, rotateFeedToken } from "../ics/feeds-panel.ts";
@@ -698,7 +699,7 @@ export function createApp() {
   app.get("/api/audit/actors", async (c) => c.json({ actors: await auditActors(c.env) }));
 
   /** The Sign-ups panel: where people get stuck on the way in (src/obs/funnel.ts). */
-  app.get("/api/funnel", async (c) => c.json(await funnelView(c.env)));
+  app.get("/api/funnel", async (c) => c.json({ ...(await funnelView(c.env)), pages: await viewsByPage(c.env) }));
 
   /**
    * The door: people who signed up from the site and aren't in the server.
