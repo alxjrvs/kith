@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
-import { funnelView, track } from "../src/obs/funnel.ts";
+import { funnelView, pruneFunnel, track } from "../src/obs/funnel.ts";
 import { roleOutcome } from "../src/obs/role-alert.ts";
 import { fakeDiscord } from "./discord.ts";
 
@@ -35,13 +35,14 @@ afterEach(() => {
 
 describe("the funnel", () => {
   it("counts each step over 30 days and forgets anything past 90", async () => {
-    await track(env, "signin.start");
-    await track(env, "signin.start");
+    await track(env, "signin.start", { persist: false });
     await track(env, "signin.done", { userId: "2001" });
     await env.DB.prepare("INSERT INTO funnel_events (id, at, step) VALUES ('old', unixepoch() - 100 * 86400, 'signin.start')").run();
     const view = await funnelView(env);
-    expect(view.counts.find((c) => c.step === "signin.start")?.n).toBe(2);
+    // Started is logged only: anybody can start one.
+    expect(view.counts.find((c) => c.step === "signin.start")).toBeUndefined();
     expect(view.counts.find((c) => c.step === "signin.done")?.n).toBe(1);
+    await pruneFunnel(env);
     expect(await env.DB.prepare("SELECT id FROM funnel_events WHERE id = 'old'").first()).toBeNull();
   });
 
@@ -67,16 +68,23 @@ describe("the funnel", () => {
     await roleOutcome(env, "2001", "colossus", "no-permission");
     expect(dms).toHaveLength(1);
     expect(dms[0]).toContain("Manage Roles");
+    await roleOutcome(env, "2001", "colossus", "no-role");
+    expect(dms).toHaveLength(2);
     const view = await funnelView(env);
-    expect(view.failures).toMatchObject([
-      { step: "role.failed", target: "campaign:colossus", detail: "no-permission" },
-      { step: "role.failed" },
-    ]);
+    expect(view.failures.map((f) => f.detail).sort()).toEqual(["no-permission", "no-permission", "no-role"]);
   });
 
-  it("says nothing about somebody simply not in the server yet", async () => {
+  it("tells the admin once about a missing permission, whichever campaign hit it", async () => {
+    await setSetting(env, SETTING_KEYS.adminUserId, "1009");
+    await roleOutcome(env, "2001", "colossus", "no-permission");
+    await roleOutcome(env, "2001", "umbra", "no-permission");
+    expect(dms).toHaveLength(1);
+  });
+
+  it("says nothing about somebody simply not in the server yet, or a campaign with no role", async () => {
     await setSetting(env, SETTING_KEYS.adminUserId, "1009");
     await roleOutcome(env, "2001", "colossus", "not-in-server");
+    await roleOutcome(env, "2001", "colossus", "no-role-linked");
     expect(dms).toEqual([]);
     expect((await funnelView(env)).failures).toEqual([]);
   });

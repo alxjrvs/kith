@@ -1,5 +1,9 @@
 import type { Env } from "../env.ts";
 import { adminUser, dmOnce } from "../discord/admin-dm.ts";
+import { SETTING_KEYS, getSetting, requireGuildId } from "../db/settings.ts";
+import { throughGovernor } from "../discord/governor.ts";
+import { postMessage } from "../discord/rest.ts";
+import { claim, record, release } from "../projection/publications.ts";
 import type { RoleOutcome } from "../hub/game-role.ts";
 import { campaignTarget, track } from "./funnel.ts";
 
@@ -12,8 +16,10 @@ const WORDS: Partial<Record<RoleOutcome, string>> = {
 /**
  * What became of a game role Kith set out to give. Given is a step on the way
  * in; a broken permission or a deleted role is a failure nobody would notice,
- * so the admin in Settings is DMed about it, once a day per campaign.
- * (Not in the server yet, or un-signed up since, is neither.)
+ * so the admin in Settings is DMed about it, once a day: per campaign for a
+ * deleted role, once for the whole server for a missing permission. Closed
+ * DMs fall back to the approvals channel. (Not in the server yet, un-signed up
+ * since, or a campaign with no role linked is none of these.)
  */
 export async function roleOutcome(env: Env, userId: string, campaignId: string, outcome: RoleOutcome): Promise<void> {
   if (outcome === "given") {
@@ -23,21 +29,38 @@ export async function roleOutcome(env: Env, userId: string, campaignId: string, 
   const words = WORDS[outcome];
   if (!words) return;
   await track(env, "role.failed", { userId, target: campaignTarget(campaignId), detail: outcome });
-  const admin = await adminUser(env);
-  if (!admin) return;
   const day = new Date().toISOString().slice(0, 10);
+  const targetId = outcome === "no-permission" ? "alert:role:server" : `alert:role:${campaignId}`;
+  const label = `${outcome}:${day}`;
+  const payload = {
+    content:
+      outcome === "no-permission"
+        ? `${words}\n\nThe console's Sign-ups panel lists everybody it affected.`
+        : `${words}\n\nCampaign: \`${campaignId}\`. The console's Sign-ups panel lists everybody it affected.`,
+    components: [],
+    allowed_mentions: { parse: [], roles: [] },
+  };
   try {
-    await dmOnce(env, {
-      to: admin,
-      targetId: `alert:role:${campaignId}`,
-      label: `${outcome}:${day}`,
-      payload: {
-        content: `${words}\n\nCampaign: \`${campaignId}\`. The console's Sign-ups panel lists everybody it affected.`,
-        components: [],
-        allowed_mentions: { parse: [], roles: [] },
-      },
-    });
+    const admin = await adminUser(env);
+    const sent = admin ? await dmOnce(env, { to: admin, targetId, label, payload }) : { outcome: "closed" as const };
+    if (sent.outcome !== "closed") return;
+    // Nobody to DM, or their DMs are closed: the approvals channel, once.
+    const channelId =
+      (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId)) ??
+      (await getSetting<string>(env, SETTING_KEYS.stagingChannelId));
+    if (!channelId) return;
+    const ref = { surface: "discord", kind: "message", targetId, label: `${label}:channel` } as const;
+    const { mine } = await claim(env, ref, channelId);
+    if (!mine) return;
+    try {
+      const guildId = await requireGuildId(env);
+      const id = (await throughGovernor(env, guildId, () => postMessage(env, channelId, payload))).id;
+      await record(env, ref, id);
+    } catch (error) {
+      await release(env, ref);
+      throw error;
+    }
   } catch (error) {
-    console.warn("role alert DM failed", error);
+    console.warn("role alert failed", error);
   }
 }

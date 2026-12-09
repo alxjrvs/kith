@@ -12,6 +12,8 @@ import { syncGamesFromCms } from "../cms/sync.ts";
  * five cron triggers and this account has other Workers holding most of them.
  * Dispatching by time costs nothing: the minute tick runs anyway.
  */
+import { pruneFunnel } from "../obs/funnel.ts";
+
 export type Tick = "drain" | "cms" | "horizon" | "watch-renew" | "reconcile";
 
 /** Which schedules fire for a minute, in the order they should run. UTC. */
@@ -66,6 +68,12 @@ export async function handleScheduled(event: ScheduledController, env: Env): Pro
         // lapses. Daily against a weekly TTL and a two-day window, so a tick
         // that fails has two more before anything is missed.
         await renewWatchIfDue(env, Math.floor(event.scheduledTime / 1000));
+        // The way-in log keeps 90 days (src/obs/funnel.ts). Daily is plenty.
+        try {
+          await pruneFunnel(env, Math.floor(event.scheduledTime / 1000));
+        } catch (error) {
+          console.error("funnel: prune failed", error);
+        }
         break;
 
       case "reconcile":

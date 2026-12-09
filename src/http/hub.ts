@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { sessionFrom } from "../console/session.ts";
@@ -209,7 +209,8 @@ export function hubRoutes() {
     }
     const outcome = await addClaim(c.env, kind === "campaign" ? "campaign_forming" : "game_day", id, username);
     if (outcome === "full" || outcome === "busy") {
-      await track(c.env, "claim.refused", { target: `${kind}:${id}`, detail: outcome });
+      // Logged, not written: anybody can ask, and this is the path that stops them writing.
+      await track(c.env, "claim.refused", { target: `${kind}:${id}`, detail: outcome, persist: false });
       return c.json({ error: "Kith can't take a name for this right now. Sign in with Discord instead." }, 429);
     }
     return c.json({ ok: true, username });
@@ -235,8 +236,13 @@ export function hubRoutes() {
     const lock = c.env.SESSION_LOCK.get(c.env.SESSION_LOCK.idFromName(id));
     if (action === "out") await lock.leaveSeat({ gameDayId: id, actor });
     else {
+      const before = await daySignup(c.env, id, actor.id);
       await lock.takeSeat({ gameDayId: id, actor, prefer: action });
-      await track(c.env, "signup.made", { userId: actor.id, target: dayTarget(id), detail: action });
+      const after = await daySignup(c.env, id, actor.id);
+      // Only a signup that wasn't there before: a repeat click is not another.
+      if (after && after !== "out" && (!before || before === "out")) {
+        await track(c.env, "signup.made", { userId: actor.id, target: dayTarget(id), detail: after });
+      }
     }
     return c.json({ listing: await listingFor(c.env, "game-day", id, c.get("viewer")) });
   });
@@ -410,6 +416,21 @@ async function atTheDoorOrRefusal(c: Context<HubEnv>, userId: string): Promise<R
     return c.json({ error: "Kith can't sign you up here, because you haven't been let into the Kith server." }, 403);
   }
   return undefined;
+}
+
+async function daySignup(env: Env, gameDayId: string, userId: string): Promise<string | undefined> {
+  const row = await db(env)
+    .select({ state: schema.signups.state })
+    .from(schema.signups)
+    .where(
+      and(
+        eq(schema.signups.targetType, "game_day"),
+        eq(schema.signups.targetId, gameDayId),
+        eq(schema.signups.userId, userId),
+      ),
+    )
+    .get();
+  return row?.state;
 }
 
 function userRow(env: Env, userId: string) {

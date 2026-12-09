@@ -88,7 +88,7 @@ export async function addClaim(
     .onConflictDoNothing()
     .returning({ id: schema.interestClaims.id });
   if (inserted.length === 0) return "already";
-  await track(env, "claim.noted", { target: claimTarget(targetType, targetId) });
+  await track(env, "claim.noted", { target: claimTarget(targetType, targetId), detail: `claim ${id}` });
   await rearm(d, [{ id: `${TELL_JOB}:${id}`, kind: TELL_JOB, payload: { claimId: id }, runAt: Math.floor(Date.now() / 1000) }]);
   return "noted";
 }

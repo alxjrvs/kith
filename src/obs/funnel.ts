@@ -30,14 +30,27 @@ export type Step =
 export async function track(
   env: Env,
   step: Step,
-  { userId = null, target = null, detail = null }: { userId?: string | null; target?: string | null; detail?: string | null } = {},
+  {
+    userId = null,
+    target = null,
+    detail = null,
+    persist = true,
+  }: { userId?: string | null; target?: string | null; detail?: string | null; persist?: boolean } = {},
 ): Promise<void> {
   console.log(JSON.stringify({ funnel: step, userId, target, detail }));
+  // Anything a stranger (or a crawler) can cause by asking is logged only, so
+  // nobody can fill the table by asking.
+  if (!persist) return;
   try {
     await db(env).insert(schema.funnelEvents).values({ id: crypto.randomUUID(), step, userId, target, detail });
   } catch (error) {
     console.warn("funnel: could not record", step, error);
   }
+}
+
+/** Keep 90 days. Run by the clock (the drain tick), not by anybody reading. */
+export async function pruneFunnel(env: Env, now = Math.floor(Date.now() / 1000)): Promise<void> {
+  await db(env).delete(schema.funnelEvents).where(lt(schema.funnelEvents.at, now - KEEP_SECONDS));
 }
 
 export function campaignTarget(id: string): string {
@@ -64,7 +77,6 @@ export interface FunnelView {
 }
 
 const ORDER: Step[] = [
-  "signin.start",
   "signin.cancelled",
   "signin.failed",
   "signin.done",
@@ -77,14 +89,11 @@ const ORDER: Step[] = [
   "door.turned-away",
   "door.invite-revoke-failed",
   "claim.noted",
-  "claim.refused",
   "claim.confirmed",
 ];
 
 export async function funnelView(env: Env, now = Math.floor(Date.now() / 1000)): Promise<FunnelView> {
   const d = db(env);
-  // Kept 90 days, and this is the one place that reads them all.
-  await d.delete(schema.funnelEvents).where(lt(schema.funnelEvents.at, now - KEEP_SECONDS));
 
   const rows = await d
     .select({ step: schema.funnelEvents.step, n: sql<number>`count(*)` })
@@ -104,8 +113,12 @@ export async function funnelView(env: Env, now = Math.floor(Date.now() / 1000)):
         eq(schema.serverRequests.state, "approved"),
         isNull(schema.serverRequests.joinedAt),
         lt(schema.serverRequests.decidedAt, now - STUCK_AFTER_SECONDS),
+        // Recent enough to act on: let in within the window, or still holding a live invite.
+        sql`(${schema.serverRequests.decidedAt} >= ${now - WINDOW_SECONDS} OR ${schema.serverRequests.inviteExpiresAt} > ${now})`,
       ),
     )
+    .orderBy(desc(schema.serverRequests.decidedAt))
+    .limit(50)
     .all();
 
   const failed = await d
@@ -115,7 +128,7 @@ export async function funnelView(env: Env, now = Math.floor(Date.now() / 1000)):
     .where(
       and(
         gte(schema.funnelEvents.at, now - WINDOW_SECONDS),
-        sql`${schema.funnelEvents.step} IN ('role.failed', 'door.invite-revoke-failed', 'signin.failed')`,
+        sql`${schema.funnelEvents.step} IN ('role.failed', 'door.invite-revoke-failed', 'signin.failed', 'door.asked')`,
       ),
     )
     .orderBy(desc(schema.funnelEvents.at))

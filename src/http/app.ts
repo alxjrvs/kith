@@ -210,7 +210,8 @@ export function createApp() {
     // nothing and lands in the organiser console, as it always has.
     const next = safeNext(c.req.query("next"));
     c.header("set-cookie", next ? nextCookie(next) : clear(NEXT_COOKIE), { append: true });
-    await track(c.env, "signin.start", { detail: next?.includes("signup=") ? "from a signup button" : next ? "from the site" : "from /console" });
+    await track(c.env, "signin.start", {
+      persist: false, detail: next?.includes("signup=") ? "from a signup button" : next ? "from the site" : "from /console" });
     return c.redirect(authorizeUrl(c.env, new URL(c.req.url).origin, state), 302);
   });
 
@@ -696,14 +697,14 @@ export function createApp() {
 
   app.get("/api/audit/actors", async (c) => c.json({ actors: await auditActors(c.env) }));
 
+  /** The Sign-ups panel: where people get stuck on the way in (src/obs/funnel.ts). */
+  app.get("/api/funnel", async (c) => c.json(await funnelView(c.env)));
+
   /**
    * The door: people who signed up from the site and aren't in the server.
    * The console's half of the approvals post's buttons, calling the same
    * functions (src/hub/server-door.ts).
    */
-  /** The Sign-ups panel: where people get stuck on the way in (src/obs/funnel.ts). */
-  app.get("/api/funnel", async (c) => c.json(await funnelView(c.env)));
-
   app.get("/api/door", async (c) => c.json({ asOf: Math.floor(Date.now() / 1000), rows: await doorRows(c.env) }));
 
   app.post("/api/door/:userId/:answer", async (c) => {

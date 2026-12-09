@@ -282,6 +282,7 @@ export async function turnAway(env: Env, userId: string, deciderId: string): Pro
     const code = request.inviteCode;
     try {
       await throughGovernor(env, await requireGuildId(env), () => revokeInvite(env, code));
+      console.log(JSON.stringify({ funnel: "door.invite-revoked", userId }));
     } catch (error) {
       await track(env, "door.invite-revoke-failed", {
         userId,
