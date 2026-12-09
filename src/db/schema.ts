@@ -670,6 +670,32 @@ export const interestClaims = sqliteTable(
 );
 
 /**
+ * The way in, step by step: sign-in started, finished or abandoned; a signup
+ * made; somebody let into the server, arrived, given their game's role; a
+ * typed name left and confirmed. Jrvs, 2026-12-09: "make sure we have
+ * observability" on signing up and signing in, so it's plain where people get
+ * stuck. Read by the console's Sign-ups panel; kept 90 days.
+ *
+ * Not the audit log: that is what people decided. This is what happened to
+ * somebody on their way in, including the things that went wrong.
+ */
+export const funnelEvents = sqliteTable(
+  "funnel_events",
+  {
+    id: text("id").primaryKey(),
+    at: integer("at").notNull().default(now),
+    /** Null before Kith knows who it is (a sign-in started, a typed name). */
+    userId: text("user_id").references(() => users.discordId, { onDelete: "cascade" }),
+    step: text("step").notNull(),
+    /** What it was about, as `campaign:<id>` or `game-day:<id>`, when it was about one. */
+    target: text("target"),
+    /** Anything else worth reading later, e.g. why it failed. */
+    detail: text("detail"),
+  },
+  (t) => [index("funnel_events_at_idx").on(t.at), index("funnel_events_user_idx").on(t.userId, t.at)],
+);
+
+/**
  * Who changed what.
  *
  * Written by the domain functions rather than by the console routes, so a change

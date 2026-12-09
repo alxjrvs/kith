@@ -21,6 +21,7 @@ import { cmsSections, toMarkdown } from "../cms/content.ts";
 import { atTheDoor, checkLater, isProvisional, serverStatusFor } from "../hub/server-door.ts";
 import { roleJob } from "../hub/game-role.ts";
 import { addClaim, normaliseUsername } from "../hub/interest-claims.ts";
+import { campaignTarget, dayTarget, track } from "../obs/funnel.ts";
 import { rearm } from "../jobs/arm.ts";
 import { SUGGESTION_MAX, gameFor, leaveSuggestion, pressStopSign } from "../hub/safety.ts";
 import { SESSION_TITLE_MAX, nameSession } from "../sessions/title.ts";
@@ -173,6 +174,9 @@ export function hubRoutes() {
     const outcome =
       action === "out" ? await leaveForming(c.env, id, actor.id) : await joinForming(c.env, id, actor.id, action);
     if (outcome === "not-forming") return c.json({ error: "That campaign has stopped taking signups." }, 409);
+    if (outcome === "seated" || outcome === "waitlisted" || outcome === "interested") {
+      await track(c.env, "signup.made", { userId: actor.id, target: campaignTarget(id), detail: outcome });
+    }
     // Newly signed up and in the server (or not known not to be): the game's
     // role. Somebody waiting at the door gets it when they arrive instead. A
     // repeat click ("unchanged") gives nothing, so a role a GM took off stays off.
@@ -205,6 +209,7 @@ export function hubRoutes() {
     }
     const outcome = await addClaim(c.env, kind === "campaign" ? "campaign_forming" : "game_day", id, username);
     if (outcome === "full" || outcome === "busy") {
+      await track(c.env, "claim.refused", { target: `${kind}:${id}`, detail: outcome });
       return c.json({ error: "Kith can't take a name for this right now. Sign in with Discord instead." }, 429);
     }
     return c.json({ ok: true, username });
@@ -229,7 +234,10 @@ export function hubRoutes() {
     // here and a click there cannot both take the last seat.
     const lock = c.env.SESSION_LOCK.get(c.env.SESSION_LOCK.idFromName(id));
     if (action === "out") await lock.leaveSeat({ gameDayId: id, actor });
-    else await lock.takeSeat({ gameDayId: id, actor, prefer: action });
+    else {
+      await lock.takeSeat({ gameDayId: id, actor, prefer: action });
+      await track(c.env, "signup.made", { userId: actor.id, target: dayTarget(id), detail: action });
+    }
     return c.json({ listing: await listingFor(c.env, "game-day", id, c.get("viewer")) });
   });
 

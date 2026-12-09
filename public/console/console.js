@@ -1808,6 +1808,101 @@ function doorSection(door) {
 }
 
 /**
+ * The way in, from funnel_events: how many people reached each step in the last
+ * 30 days, who was let in and hasn't arrived, what went wrong, and typed names
+ * nobody has signed in as yet. Plain words for each step.
+ */
+const STEP_WORDS = {
+  "signin.start": "Started signing in",
+  "signin.cancelled": "Cancelled on Discord",
+  "signin.failed": "Sign-in failed",
+  "signin.done": "Signed in",
+  "signup.made": "Signed up",
+  "door.let-in": "Let into the server",
+  "door.asked": "Waiting on a GM (no invite)",
+  "door.joined": "Arrived in the server",
+  "role.given": "Given a game role",
+  "role.failed": "Couldn't give a role",
+  "door.turned-away": "Turned away",
+  "door.invite-revoke-failed": "Couldn't revoke an invite",
+  "claim.noted": "Left a Discord username",
+  "claim.refused": "Username turned down (limit)",
+  "claim.confirmed": "Username confirmed by sign-in",
+};
+const BAD_STEPS = new Set(["signin.failed", "role.failed", "door.invite-revoke-failed", "claim.refused", "door.asked"]);
+
+function signupsSection(funnel) {
+  const section = el("div", "stack");
+
+  const counts = document.createElement("table");
+  headRow(counts, ["Step", ["Last 30 days", "num"]]);
+  const countBody = document.createElement("tbody");
+  for (const row of funnel.counts) {
+    const tr = document.createElement("tr");
+    const name = cell(tr, STEP_WORDS[row.step] ?? row.step);
+    if (BAD_STEPS.has(row.step) && row.n > 0) name.append(" ", el("span", "pill out", "look"));
+    cell(tr, String(row.n), "num");
+    countBody.append(tr);
+  }
+  counts.append(countBody);
+  section.append(el("h3", null, "Who got how far"), wrapTable(counts));
+
+  section.append(el("h3", null, "Let in, not arrived after two days"));
+  if (funnel.notJoined.length === 0) section.append(el("p", "muted", "Nobody. Everyone let in has arrived."));
+  else {
+    const t = document.createElement("table");
+    headRow(t, ["Who", "Let in", "Invite runs out"]);
+    const b = document.createElement("tbody");
+    for (const row of funnel.notJoined) {
+      const tr = document.createElement("tr");
+      cell(tr, row.person.name);
+      cell(tr, row.letInAt ? when(row.letInAt) : "", "num");
+      cell(tr, row.inviteExpiresAt ? when(row.inviteExpiresAt) : "", "num");
+      b.append(tr);
+    }
+    t.append(b);
+    section.append(wrapTable(t));
+  }
+
+  section.append(el("h3", null, "What went wrong"));
+  if (funnel.failures.length === 0) section.append(el("p", "muted", "Nothing in the last 30 days."));
+  else {
+    const t = document.createElement("table");
+    headRow(t, ["When", "What", "Who", "About", "Detail"]);
+    const b = document.createElement("tbody");
+    for (const row of funnel.failures) {
+      const tr = document.createElement("tr");
+      cell(tr, when(row.at), "num");
+      cell(tr, STEP_WORDS[row.step] ?? row.step);
+      cell(tr, row.person ? row.person.name : "");
+      cell(tr, row.target ?? "");
+      cell(tr, row.detail ?? "");
+      b.append(tr);
+    }
+    t.append(b);
+    section.append(wrapTable(t));
+  }
+
+  section.append(el("h3", null, "Discord usernames nobody has signed in as yet"));
+  if (funnel.unconfirmed.length === 0) section.append(el("p", "muted", "None waiting."));
+  else {
+    const t = document.createElement("table");
+    headRow(t, ["Username", "For", "Left"]);
+    const b = document.createElement("tbody");
+    for (const row of funnel.unconfirmed) {
+      const tr = document.createElement("tr");
+      cell(tr, `@${row.username}`);
+      cell(tr, row.target);
+      cell(tr, when(row.at), "num");
+      b.append(tr);
+    }
+    t.append(b);
+    section.append(wrapTable(t));
+  }
+  return section;
+}
+
+/**
  * The suggestion box, every game's, newest first. An anonymous one has no
  * name and only a day, because that is all Kith ever kept.
  */
@@ -1909,6 +2004,7 @@ async function load() {
       feeds,
       dayStats,
       door,
+      funnel,
       suggestions,
       stopSigns,
     ] = await Promise.all([
@@ -1929,6 +2025,7 @@ async function load() {
       api("/console/me/feeds").catch(() => null),
       api("/api/game-days/stats").catch(() => null),
       api("/api/door").catch(() => null),
+      api("/api/funnel").catch(() => null),
       api("/api/suggestions").catch(() => null),
       api("/api/stop-signs").catch(() => null),
     ]);
@@ -1965,6 +2062,13 @@ async function load() {
       const p = panel("door", "Waiting to join the server", "People who signed up on the site but aren't in the Kith server yet.", doorSection(door));
       if (waiting > 0) p.classList.add("attention");
       add(p, "Waiting to join", waiting > 0);
+    }
+
+    if (funnel) {
+      const trouble = funnel.failures.length > 0 || funnel.notJoined.length > 0;
+      const p = panel("signups", "Sign-ups", "How people are getting in: signing in, signing up, joining the server, getting their game's role.", signupsSection(funnel));
+      if (trouble) p.classList.add("attention");
+      add(p, "Sign-ups", trouble);
     }
 
     const split = el("div", "split");

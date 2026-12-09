@@ -56,6 +56,7 @@ async function userCount(discordId: string) {
 
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM users").run();
+  await env.DB.prepare("DELETE FROM funnel_events").run();
 });
 
 describe("the privacy policy page", () => {
@@ -219,6 +220,8 @@ describe("delete-my-data", () => {
       "INSERT INTO suggestions (id, game_kind, game_id, author_user_id, body, created_at) VALUES ('g1', 'campaign', 'age-of-umbra', '1001', 'more snacks', 1), ('g2', 'campaign', 'age-of-umbra', NULL, 'fewer puns', 1)",
     ).run();
 
+    await env.DB.prepare("INSERT INTO funnel_events (id, user_id, step) VALUES ('f1', '1001', 'signin.done')").run();
+
     // An Interested they left by username before signing in, confirmed since.
     await env.DB.prepare(
       "INSERT INTO interest_claims (id, target_type, target_id, username, confirmed_by) VALUES ('c1', 'campaign_forming', 'age-of-umbra', 'ada', '1001')",
@@ -229,6 +232,7 @@ describe("delete-my-data", () => {
       "attendance",
       "campaign_members",
       "discord_tokens",
+      "funnel_events",
       "interest_claims",
       "session_logs",
       "signups",
@@ -244,6 +248,7 @@ describe("delete-my-data", () => {
       discord_tokens: 1,
       session_logs: 1,
       interest_claims: 1,
+      funnel_events: 1,
       stop_signs: 1,
       suggestions: 1,
     });
@@ -255,6 +260,7 @@ describe("delete-my-data", () => {
       "campaign_members",
       "signups",
       "discord_tokens",
+      "funnel_events",
       "interest_claims",
       "session_logs",
       "stop_signs",
@@ -368,6 +374,7 @@ describe("delete my data, from the console", () => {
       "attendance",
       "campaign_members",
       "discord_tokens",
+      "funnel_events",
       "interest_claims",
       "session_logs",
       "signups",

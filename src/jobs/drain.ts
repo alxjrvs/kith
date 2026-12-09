@@ -38,6 +38,7 @@ import { loadProjectionTarget } from "../projection/target.ts";
 import { dmOnce, runnerOf } from "../discord/admin-dm.ts";
 import { ASK_JOB, CHECK_JOB, WATCH_JOB, atTheDoor, postAsk, watchForJoin } from "../hub/server-door.ts";
 import { CONFIRM_JOB, TELL_JOB, confirmClaimsNow, tellAboutClaim } from "../hub/interest-claims.ts";
+import { roleOutcome } from "../obs/role-alert.ts";
 import { ROLE_JOB, giveGameRole } from "../hub/game-role.ts";
 import { STOP_SIGN_JOB, SUGGESTION_JOB, notifySuggestion, retryStopSign } from "../hub/safety.ts";
 
@@ -590,6 +591,7 @@ async function runJob(job: typeof schema.jobs.$inferSelect, env: Env): Promise<v
       if (!userId || !campaignId) throw new Error(`${ROLE_JOB} job ${job.id} has no userId or campaignId`);
       const outcome = await giveGameRole(env, userId, campaignId);
       if (outcome !== "given") console.log(ROLE_JOB, userId, campaignId, outcome);
+      await roleOutcome(env, userId, campaignId, outcome);
       return;
     }
 
