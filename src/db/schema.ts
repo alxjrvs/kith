@@ -641,6 +641,35 @@ export const serverRequests = sqliteTable("server_requests", {
 });
 
 /**
+ * "I'm interested", from somebody who didn't finish signing in with Discord.
+ *
+ * Jrvs, 2026-12-09: signing up goes through Discord sign-in first; only when
+ * somebody falls off it are they offered this, a typed Discord username. It is
+ * a claim, not an identity: it holds no seat, gives no role, and shows to
+ * whoever runs the game as unconfirmed. It becomes a real Interested signup
+ * when somebody signs in with that username (`src/hub/interest-claims.ts`).
+ * Discord remains the only identity system.
+ */
+export const interestClaims = sqliteTable(
+  "interest_claims",
+  {
+    id: text("id").primaryKey(),
+    targetType: text("target_type", { enum: ["campaign_forming", "game_day"] }).notNull(),
+    targetId: text("target_id").notNull(),
+    /** As typed, lower-cased, without a leading @. Discord usernames are unique. */
+    username: text("username").notNull(),
+    /** Who signed in with that username and so made it a signup. Null while unconfirmed. */
+    confirmedBy: text("confirmed_by").references(() => users.discordId, { onDelete: "set null" }),
+    confirmedAt: integer("confirmed_at"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex("interest_claims_once").on(t.targetType, t.targetId, t.username),
+    index("interest_claims_username_idx").on(t.username),
+  ],
+);
+
+/**
  * Who changed what.
  *
  * Written by the domain functions rather than by the console routes, so a change

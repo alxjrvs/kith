@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useMe, useSignup, type Listing } from "../api.ts";
-import { clearSignupParams, pendingSignup, signInCancelled, signUpThroughSignIn } from "../signin.ts";
+import {
+  clearSignupParams,
+  forgetLeftForSignIn,
+  leftForSignIn,
+  noteLeftForSignIn,
+  pendingSignup,
+  signInCancelled,
+  signUpThroughSignIn,
+} from "../signin.ts";
+import { InterestByName } from "./InterestByName.tsx";
 
 const MINE: Record<NonNullable<Listing["mine"]>, string> = {
   in: "You're in",
@@ -29,6 +38,19 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   // once. Read from the address once, since it is cleared straight after.
   const [intent] = useState(() => pendingSignup(listing));
   const [cancelled] = useState(() => intent !== undefined && signInCancelled());
+  // Fell off: cancelled on Discord, or back on this page still signed out
+  // after leaving for sign-in (the Back button restores the page as it was,
+  // so pageshow looks again).
+  const [fellOff, setFellOff] = useState(() => cancelled || leftForSignIn(listing));
+  const { kind, id } = listing;
+  useEffect(() => {
+    const look = () => setFellOff(cancelled || leftForSignIn({ kind, id }));
+    window.addEventListener("pageshow", look);
+    return () => window.removeEventListener("pageshow", look);
+  }, [kind, id, cancelled]);
+  useEffect(() => {
+    if (me?.signedIn) forgetLeftForSignIn();
+  }, [me?.signedIn]);
   const finished = useRef(false);
   useEffect(() => {
     if (!intent || !me || finished.current) return;
@@ -42,17 +64,23 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   if (!me?.signedIn) {
     return (
       <div className="stack" style={{ gap: 8 }}>
-        {cancelled ? (
-          <p className="notice">You didn't finish signing in with Discord. Try again whenever you're ready.</p>
-        ) : null}
         <div className="row">
-          <a className={`btn primary${size}`} href={signUpThroughSignIn(listing, "in")}>
+          <a
+            className={`btn primary${size}`}
+            href={signUpThroughSignIn(listing, "in")}
+            onClick={() => noteLeftForSignIn(listing)}
+          >
             {full ? "I Want To Play (join the waitlist)" : "I Want To Play"}
           </a>
-          <a className={`btn${size}`} href={signUpThroughSignIn(listing, "interested")}>
+          <a
+            className={`btn${size}`}
+            href={signUpThroughSignIn(listing, "interested")}
+            onClick={() => noteLeftForSignIn(listing)}
+          >
             Interested
           </a>
         </div>
+        {fellOff ? <InterestByName listing={listing} /> : null}
       </div>
     );
   }

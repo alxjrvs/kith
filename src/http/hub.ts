@@ -20,6 +20,7 @@ import type { InteractionUser } from "../discord/types.ts";
 import { cmsSections, toMarkdown } from "../cms/content.ts";
 import { atTheDoor, checkLater, isProvisional, serverStatusFor } from "../hub/server-door.ts";
 import { roleJob } from "../hub/game-role.ts";
+import { addClaim, normaliseUsername } from "../hub/interest-claims.ts";
 import { rearm } from "../jobs/arm.ts";
 import { SUGGESTION_MAX, gameFor, leaveSuggestion, pressStopSign } from "../hub/safety.ts";
 import { SESSION_TITLE_MAX, nameSession } from "../sessions/title.ts";
@@ -182,6 +183,31 @@ export function hubRoutes() {
       await rearm(db(c.env), [roleJob(actor.id, id)]);
     }
     return c.json({ outcome, listing: await listingFor(c.env, "campaign", id, c.get("viewer")) });
+  });
+
+  /**
+   * The fallback when somebody falls off Discord sign-in: a typed Discord
+   * username, noted as unconfirmed Interested (src/hub/interest-claims.ts).
+   * No sign-in needed, so it is only for listings anybody may see.
+   */
+  hub.post("/:kind{campaigns|game-days}/:id/interest", async (c) => {
+    const mediaType = (c.req.header("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+    if (mediaType !== "application/json") return c.json({ error: "Send JSON." }, 415);
+    if (!sameOrigin(c)) return c.json({ error: "That did not come from Kith." }, 403);
+    const kind = c.req.param("kind") === "campaigns" ? "campaign" : "game-day";
+    const id = c.req.param("id");
+    const listing = await listingFor(c.env, kind, id, ANONYMOUS);
+    if (!listing) return c.json({ error: "Kith has no listing here, or it is not public." }, 404);
+    if (!listing.open) return c.json({ error: "That has stopped taking signups." }, 409);
+    const username = normaliseUsername((await body(c)).username);
+    if (!username) {
+      return c.json({ error: "That doesn't look like a Discord username. It's the name under your display name, like jarvis_42." }, 400);
+    }
+    const outcome = await addClaim(c.env, kind === "campaign" ? "campaign_forming" : "game_day", id, username);
+    if (outcome === "full" || outcome === "busy") {
+      return c.json({ error: "Kith can't take a name for this right now. Sign in with Discord instead." }, 429);
+    }
+    return c.json({ ok: true, username });
   });
 
   hub.post("/game-days/:id/seat", async (c) => {

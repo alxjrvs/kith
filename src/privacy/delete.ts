@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 
@@ -59,6 +59,20 @@ export async function deleteUserData(env: Env, discordId: string): Promise<Delet
     .where(eq(schema.suggestions.authorUserId, discordId))
     .returning({ id: schema.suggestions.id });
 
+  // Interested-by-username claims: theirs if they confirmed them, or if they
+  // carry the username they have now. Unconfirmed ones under that name go
+  // too, since a name is all they are. (One left under a name they've since
+  // changed can't be told from anybody else's.)
+  const user = await d.select({ username: schema.users.username }).from(schema.users).where(eq(schema.users.discordId, discordId)).get();
+  const claims = await d
+    .delete(schema.interestClaims)
+    .where(
+      user?.username
+        ? or(eq(schema.interestClaims.confirmedBy, discordId), eq(schema.interestClaims.username, user.username.toLowerCase()))
+        : eq(schema.interestClaims.confirmedBy, discordId),
+    )
+    .returning({ id: schema.interestClaims.id });
+
   // The most sensitive thing Kith holds about anybody, and the one whose
   // deletion has an effect outside Kith: the pair stops working immediately and
   // the console stops recognising them.
@@ -85,6 +99,7 @@ export async function deleteUserData(env: Env, discordId: string): Promise<Delet
       session_logs: logs.length,
       stop_signs: stopSigns.length,
       suggestions: suggestions.length,
+      interest_claims: claims.length,
       discord_tokens: tokens.length,
     },
     deletedAt: new Date().toISOString(),

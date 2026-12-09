@@ -174,6 +174,17 @@ export function useSignup(listing: Pick<Listing, "kind" | "id">) {
   });
 }
 
+/** Interested by typed Discord username, for somebody who fell off sign-in. */
+export function useInterestClaim(listing: Pick<Listing, "kind" | "id">) {
+  return useMutation({
+    mutationFn: (username: string) =>
+      api<{ ok: true; username: string }>(
+        `/api/hub/${listing.kind === "campaign" ? "campaigns" : "game-days"}/${encodeURIComponent(listing.id)}/interest`,
+        { method: "POST", body: { username } },
+      ),
+  });
+}
+
 export function useIntent() {
   const client = useQueryClient();
   return useMutation({
