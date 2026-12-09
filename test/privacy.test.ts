@@ -104,6 +104,21 @@ describe("delete-my-data", () => {
     );
   });
 
+  it("hands a sign-in link button that signs that person in", async () => {
+    const json = (await interact({
+      type: InteractionType.APPLICATION_COMMAND,
+      data: { name: "console" },
+      member: { user: { id: "1001", username: "ada" }, roles: [] },
+    })) as unknown as { data: { flags: number; components: { components: { url?: string }[] }[] } };
+    expect(json.data.flags & 64).toBe(64);
+    const url = json.data.components[0]!.components.find((c) => c.url)?.url;
+    expect(url).toMatch(/^https:\/\/kith\.test\/console\/login\/discord\?t=/);
+
+    const page = await app.fetch(new Request(url!, { redirect: "manual" }), discord.env(env));
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("ada");
+  });
+
   it("offers the delete button on /console, with a link to the policy", async () => {
     const json = await interact({
       type: InteractionType.APPLICATION_COMMAND,
@@ -111,9 +126,8 @@ describe("delete-my-data", () => {
       member: { user: { id: "1001", username: "ada" }, roles: [] },
     });
     expect(json.data.content).toMatch(/https:\/\/kith\.test\/privacy/);
-    expect(json.data.components?.[0]?.components?.[0]?.custom_id).toBe(
-      "o1:privacy:delete",
-    );
+    const ids = json.data.components?.[0]?.components?.map((c) => c.custom_id);
+    expect(ids).toContain("o1:privacy:delete");
   });
 
   it("asks once before deleting, and keeps the data if told to", async () => {

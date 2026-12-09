@@ -1,5 +1,7 @@
 import type { Env } from "../env.ts";
-import { SESSION_COOKIE, readCookie, readSession } from "./cookies.ts";
+import { eq } from "drizzle-orm";
+import { db, schema } from "../db/index.ts";
+import { SESSION_COOKIE, readCookie, readSessionClaim } from "./cookies.ts";
 import { forgetTokens, refresh, replaceTokens, storedTokens, type TokenPair } from "./oauth.ts";
 
 /**
@@ -13,7 +15,8 @@ import { forgetTokens, refresh, replaceTokens, storedTokens, type TokenPair } fr
  */
 export interface ConsoleSession {
   userId: string;
-  accessToken: string;
+  /** Absent for a session begun from a link in Discord, which has no token pair. */
+  accessToken?: string;
 }
 
 /**
@@ -27,8 +30,22 @@ export async function sessionFrom(
   cookieHeader: string | undefined,
   now: Date,
 ): Promise<ConsoleSession | undefined> {
-  const userId = await readSession(env, readCookie(cookieHeader, SESSION_COOKIE), now);
-  if (!userId) return undefined;
+  const claim = await readSessionClaim(env, readCookie(cookieHeader, SESSION_COOKIE), now);
+  if (!claim) return undefined;
+  const { userId } = claim;
+
+  // Begun from a link in Discord: there is no token pair to check, only whether
+  // Kith still holds the person *as they were when the session began*. Deleting
+  // your data drops the row; a later click in Discord makes a new one, and a
+  // session older than that row is one the deletion was meant to end.
+  if (claim.via === "discord") {
+    const known = await db(env)
+      .select({ createdAt: schema.users.createdAt })
+      .from(schema.users)
+      .where(eq(schema.users.discordId, userId))
+      .get();
+    return known && known.createdAt <= claim.issuedAt ? { userId } : undefined;
+  }
 
   const stored = await storedTokens(env, userId);
   if (!stored) return undefined;

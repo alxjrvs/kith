@@ -17,9 +17,14 @@ import {
   sessionCookie,
   stateCookie,
   issueSession,
+  readLoginToken,
+  readSessionClaim,
+  renewing,
 } from "../console/cookies.ts";
 import { authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oauth.ts";
 import { sessionFrom } from "../console/session.ts";
+import { loginLinkPage } from "../console/login-link-page.ts";
+import { getUser } from "../db/users.ts";
 import { deleteUserData, describeReceipt } from "../privacy/delete.ts";
 import { feedFor, gameFeedFor, icsResponse } from "../ics/feed.ts";
 import { feedsPanel, rotateFeedToken } from "../ics/feeds-panel.ts";
@@ -72,6 +77,30 @@ export function createApp() {
     const to = legacyRedirect(c.req.method, new URL(c.req.url));
     if (to) return c.redirect(to, 301);
     await next();
+  });
+
+  /**
+   * A session in use is renewed for another full term once it is a week old, so
+   * somebody who keeps coming back is never asked to sign in again. Skipped when
+   * the response already sets the session cookie (a sign-in, a sign-out, a
+   * deletion), which always has the last word.
+   */
+  app.use("*", async (c, next) => {
+    await next();
+    const raw = readCookie(c.req.header("cookie"), SESSION_COOKIE);
+    if (!raw || c.req.path.startsWith("/ics/") || c.req.path.startsWith("/media/")) return;
+    if ((c.res.headers.get("set-cookie") ?? "").includes(`${SESSION_COOKIE}=`)) return;
+    const claim = await readSessionClaim(c.env, raw, new Date());
+    if (!claim) return;
+    const fresh = await renewing(c.env, claim, new Date());
+    if (!fresh) return;
+    // Only a session that still stands is renewed: a renewal must never revive
+    // one that a deletion or a revoked Discord grant has ended.
+    if (!(await sessionFrom(c.env, c.req.header("cookie"), new Date()))) return;
+    // Asset responses come straight from ASSETS.fetch, whose headers are
+    // immutable; a copy takes the cookie.
+    c.res = new Response(c.res.body, c.res);
+    c.res.headers.append("set-cookie", sessionCookie(fresh));
   });
 
   app.get("/healthz", (c) => c.json({ ok: true, environment: c.env.ENVIRONMENT }));
@@ -173,6 +202,32 @@ export function createApp() {
     const next = safeNext(c.req.query("next"));
     c.header("set-cookie", next ? nextCookie(next) : clear(NEXT_COOKIE), { append: true });
     return c.redirect(authorizeUrl(c.env, new URL(c.req.url).origin, state), 302);
+  });
+
+  /**
+   * Sign in from Discord. `/console` replies, to that person only, with a link
+   * carrying a ten-minute token Kith signed for the id Discord told it clicked.
+   * Nobody logs in to anything: Discord already knows who they are.
+   */
+  app.get("/console/login/discord", async (c) => {
+    const token = c.req.query("t");
+    const userId = await readLoginToken(c.env, token, new Date());
+    if (!userId || !token) return c.html(loginLinkPage(undefined), 400);
+    const who = await getUser(c.env, userId);
+    return c.html(
+      loginLinkPage({ token, name: who?.globalName ?? who?.username ?? "you", next: safeNext(c.req.query("next")) }),
+    );
+  });
+
+  app.post("/console/login/discord", async (c) => {
+    // Only from Kith's own page: another site posting a token of its choosing
+    // here would sign the visitor in as somebody else.
+    if (c.req.header("origin") !== new URL(c.req.url).origin) return c.text("Forbidden", 403);
+    const form = await c.req.parseBody();
+    const userId = await readLoginToken(c.env, typeof form.t === "string" ? form.t : undefined, new Date());
+    if (!userId) return c.html(loginLinkPage(undefined), 400);
+    c.header("set-cookie", sessionCookie(await issueSession(c.env, userId, new Date(), "discord")));
+    return c.redirect(safeNext(typeof form.next === "string" ? form.next : undefined) ?? "/", 303);
   });
 
   app.get("/console/callback", async (c) => {
