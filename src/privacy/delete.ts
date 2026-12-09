@@ -73,6 +73,12 @@ export async function deleteUserData(env: Env, discordId: string): Promise<Delet
     )
     .returning({ id: schema.interestClaims.id });
 
+  // Their steps on the way in (signed in, signed up, let in, ...).
+  const funnel = await d
+    .delete(schema.funnelEvents)
+    .where(eq(schema.funnelEvents.userId, discordId))
+    .returning({ id: schema.funnelEvents.id });
+
   // The most sensitive thing Kith holds about anybody, and the one whose
   // deletion has an effect outside Kith: the pair stops working immediately and
   // the console stops recognising them.
@@ -100,6 +106,7 @@ export async function deleteUserData(env: Env, discordId: string): Promise<Delet
       stop_signs: stopSigns.length,
       suggestions: suggestions.length,
       interest_claims: claims.length,
+      funnel_events: funnel.length,
       discord_tokens: tokens.length,
     },
     deletedAt: new Date().toISOString(),

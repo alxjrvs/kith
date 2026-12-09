@@ -33,7 +33,15 @@ export function roleJob(userId: string, campaignId: string): ArmedJob {
   };
 }
 
-export type RoleOutcome = "given" | "no-role" | "not-signed-up" | "not-in-server" | "no-permission";
+export type RoleOutcome =
+  | "given"
+  /** The campaign has no role linked: nothing to give, and nothing wrong. */
+  | "no-role-linked"
+  /** The campaign names a role Discord doesn't have any more. */
+  | "no-role"
+  | "not-signed-up"
+  | "not-in-server"
+  | "no-permission";
 
 export async function giveGameRole(env: Env, userId: string, campaignId: string): Promise<RoleOutcome> {
   const d = db(env);
@@ -42,7 +50,7 @@ export async function giveGameRole(env: Env, userId: string, campaignId: string)
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, campaignId))
     .get();
-  if (!campaign?.roleId) return "no-role";
+  if (!campaign?.roleId) return "no-role-linked";
 
   // They may have un-signed up between the click and this job.
   const signup = await d

@@ -14,6 +14,11 @@ import { atTheDoor, checkLater, isProvisional } from "./server-door.ts";
 import { roleJob } from "./game-role.ts";
 import { listingFor } from "./listings.ts";
 import { ANONYMOUS } from "./visibility.ts";
+import { campaignTarget, dayTarget, track } from "../obs/funnel.ts";
+
+function claimTarget(targetType: ClaimTarget, targetId: string): string {
+  return targetType === "campaign_forming" ? campaignTarget(targetId) : dayTarget(targetId);
+}
 
 /**
  * "I'm interested" from somebody who fell off Discord sign-in, by typed
@@ -83,7 +88,7 @@ export async function addClaim(
     .onConflictDoNothing()
     .returning({ id: schema.interestClaims.id });
   if (inserted.length === 0) return "already";
-  console.log("interest: unconfirmed claim noted", targetType, targetId, id);
+  await track(env, "claim.noted", { target: claimTarget(targetType, targetId), detail: `claim ${id}` });
   await rearm(d, [{ id: `${TELL_JOB}:${id}`, kind: TELL_JOB, payload: { claimId: id }, runAt: Math.floor(Date.now() / 1000) }]);
   return "noted";
 }
@@ -177,7 +182,10 @@ export async function confirmClaimsNow(env: Env, userId: string): Promise<number
     try {
       const outcome = await confirm(env, claim, actor);
       console.log("interest: confirm on sign-in", claim.id, outcome);
-      if (outcome === "confirmed") confirmed++;
+      if (outcome === "confirmed") {
+        confirmed++;
+        await track(env, "claim.confirmed", { userId, target: claimTarget(claim.targetType, claim.targetId) });
+      }
     } catch (error) {
       console.warn("interest: could not confirm claim on sign-in", claim.id, error);
     }

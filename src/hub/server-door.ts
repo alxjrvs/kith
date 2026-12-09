@@ -26,6 +26,7 @@ import { rearm, rearmStatement, type ArmedJob } from "../jobs/arm.ts";
 import type { MessagePayload } from "../attendance/render.ts";
 import { personFrom, type Person } from "./people.ts";
 import { roleJob } from "./game-role.ts";
+import { track } from "../obs/funnel.ts";
 
 /**
  * The door: somebody signing up from the site who is not in the Kith Discord
@@ -98,9 +99,9 @@ export async function atTheDoor(env: Env, userId: string): Promise<Standing> {
   try {
     const decision = await letIn(env, userId, null);
     if (decision.outcome === "let-in" || decision.outcome === "unchanged") standing = "approved";
-    else console.warn("door: could not let in at once, asking instead", userId, decision);
+    else await track(env, "door.asked", { userId, detail: "reason" in decision ? decision.reason : decision.outcome });
   } catch (error) {
-    console.warn("door: could not let in at once, asking instead", userId, error);
+    await track(env, "door.asked", { userId, detail: `could not make an invite: ${String(error).slice(0, 160)}` });
   }
 
   // Armed on every signup until the post is out: the job skips anybody with
@@ -153,6 +154,7 @@ async function markJoined(env: Env, request: Request): Promise<void> {
       updatedAt: sql`(unixepoch())`,
     })
     .where(eq(schema.serverRequests.userId, request.userId));
+  await track(env, "door.joined", { userId: request.userId });
 }
 
 /**
@@ -259,6 +261,7 @@ export async function letIn(env: Env, userId: string, deciderId: string | null):
     }),
   ]);
   await startWatch(env, userId);
+  await track(env, "door.let-in", { userId, detail: deciderId ? "by an organiser" : "by Kith, as they signed up" });
   return { outcome: "let-in", inviteUrl: inviteUrl(invite.code) };
 }
 
@@ -279,13 +282,12 @@ export async function turnAway(env: Env, userId: string, deciderId: string): Pro
     const code = request.inviteCode;
     try {
       await throughGovernor(env, await requireGuildId(env), () => revokeInvite(env, code));
-      console.log("door: revoked invite on turn-away", userId);
+      console.log(JSON.stringify({ funnel: "door.invite-revoked", userId }));
     } catch (error) {
-      console.warn(
-        "door: could not revoke the invite of somebody turned away; give the bot Manage Server, or revoke it in Discord",
+      await track(env, "door.invite-revoke-failed", {
         userId,
-        error,
-      );
+        detail: `Revoke discord.gg/${code} in Discord, or give the bot Manage Server. ${String(error).slice(0, 120)}`,
+      });
     }
   }
 
@@ -311,6 +313,7 @@ export async function turnAway(env: Env, userId: string, deciderId: string): Pro
       detail: { before: request.state, after: "declined" },
     }),
   ]);
+  await track(env, "door.turned-away", { userId });
   return { outcome: "turned-away", kept };
 }
 

@@ -26,6 +26,7 @@ import { sessionFrom } from "../console/session.ts";
 import { loginLinkPage } from "../console/login-link-page.ts";
 import { getUser } from "../db/users.ts";
 import { confirmClaimsFor } from "../hub/interest-claims.ts";
+import { funnelView, track } from "../obs/funnel.ts";
 import { deleteUserData, describeReceipt } from "../privacy/delete.ts";
 import { feedFor, gameFeedFor, icsResponse } from "../ics/feed.ts";
 import { feedsPanel, rotateFeedToken } from "../ics/feeds-panel.ts";
@@ -209,6 +210,8 @@ export function createApp() {
     // nothing and lands in the organiser console, as it always has.
     const next = safeNext(c.req.query("next"));
     c.header("set-cookie", next ? nextCookie(next) : clear(NEXT_COOKIE), { append: true });
+    await track(c.env, "signin.start", {
+      persist: false, detail: next?.includes("signup=") ? "from a signup button" : next ? "from the site" : "from /console" });
     return c.redirect(authorizeUrl(c.env, new URL(c.req.url).origin, state), 302);
   });
 
@@ -235,7 +238,7 @@ export function createApp() {
     const userId = await readLoginToken(c.env, typeof form.t === "string" ? form.t : undefined, new Date());
     if (!userId) return c.html(loginLinkPage(undefined), 400);
     c.header("set-cookie", sessionCookie(await issueSession(c.env, userId, new Date(), "discord")));
-    console.log("sign-in: from a Discord link", userId);
+    await track(c.env, "signin.done", { userId, detail: "/console link" });
     const who = await getUser(c.env, userId);
     if (who?.username) {
       try {
@@ -264,7 +267,7 @@ export function createApp() {
     // they came from, which offers another way in. Only for this browser's own
     // state, so nobody can bounce somebody else around with a crafted link.
     if (!code && returned && expected && returned === expected && c.req.query("error")) {
-      console.log("sign-in: not finished on Discord", c.req.query("error"));
+      await track(c.env, "signin.cancelled", { detail: c.req.query("error") ?? null });
       const next = nextFromCookie(readCookie(c.req.header("cookie"), NEXT_COOKIE)) ?? "/";
       c.header("set-cookie", clear(STATE_COOKIE));
       c.header("set-cookie", clear(NEXT_COOKIE), { append: true });
@@ -281,7 +284,7 @@ export function createApp() {
       const pair = await exchangeCode(c.env, origin, code);
       const user = await identify(pair.accessToken);
       await storeTokens(c.env, user, pair);
-      console.log("sign-in: finished on Discord", user.id);
+      await track(c.env, "signin.done", { userId: user.id, detail: "discord" });
       // Names they left while signed out (an Interested by typed username)
       // are theirs now. Never in the way of the sign-in itself.
       try {
@@ -299,6 +302,7 @@ export function createApp() {
       return c.redirect(next ?? "/console", 302);
     } catch (error) {
       console.error("console login failed", error);
+      await track(c.env, "signin.failed", { detail: String(error).slice(0, 200) });
       c.header("set-cookie", clear(STATE_COOKIE));
       return c.text("Discord would not complete that sign-in. Try again from the front page.", 502);
     }
@@ -692,6 +696,9 @@ export function createApp() {
   );
 
   app.get("/api/audit/actors", async (c) => c.json({ actors: await auditActors(c.env) }));
+
+  /** The Sign-ups panel: where people get stuck on the way in (src/obs/funnel.ts). */
+  app.get("/api/funnel", async (c) => c.json(await funnelView(c.env)));
 
   /**
    * The door: people who signed up from the site and aren't in the server.
