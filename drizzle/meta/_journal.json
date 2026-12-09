@@ -183,6 +183,13 @@
       "when": 1796851666700,
       "tag": "0025_funnel_events",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796854825826,
+      "tag": "0026_page_views",
+      "breakpoints": true
     }
   ]
 }

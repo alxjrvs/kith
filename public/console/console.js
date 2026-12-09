@@ -1847,6 +1847,27 @@ function signupsSection(funnel) {
   counts.append(countBody);
   section.append(el("h3", null, "Who got how far"), wrapTable(counts));
 
+  section.append(el("h3", null, "Pages people opened, last 30 days"));
+  const pages = funnel.pages ?? [];
+  if (pages.length === 0) section.append(el("p", "muted", "No visits counted yet."));
+  else {
+    const t = document.createElement("table");
+    headRow(t, ["Page", ["Not signed in", "num"], ["Signed in", "num"], ["Signups", "num"]]);
+    const b = document.createElement("tbody");
+    for (const row of pages) {
+      const tr = document.createElement("tr");
+      cell(tr, row.target === "front" ? "Front page" : row.target);
+      cell(tr, String(row.signedOut), "num");
+      cell(tr, String(row.signedIn), "num");
+      // A board game's signups are on its days, which have rows of their own.
+      cell(tr, row.target === "front" || row.target.startsWith("game:") ? "" : String(row.signups), "num");
+      b.append(tr);
+    }
+    t.append(b);
+    section.append(wrapTable(t));
+    section.append(el("p", "muted", "A count per page per day, nothing about who: one person opening a page twice counts twice."));
+  }
+
   section.append(el("h3", null, "Let in, not arrived after two days"));
   if (funnel.notJoined.length === 0) section.append(el("p", "muted", "Nobody. Everyone let in has arrived."));
   else {

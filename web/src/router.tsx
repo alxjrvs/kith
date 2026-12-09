@@ -1,3 +1,4 @@
+import { sendView } from "./views.ts";
 import { Navigate, Outlet, createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { Header } from "./components/Header.tsx";
@@ -118,6 +119,8 @@ const join = createRoute({ getParentRoute: () => rootRoute, path: "/join/$kind/$
 const routeTree = rootRoute.addChildren([shell.addChildren([find, games, gamePage, agenda, coc, rules, profile, table, knowledge]), home, slideshow, gameHome, join]);
 
 export const router = createRouter({ routeTree, defaultPreload: "intent" });
+
+router.subscribe("onResolved", ({ toLocation }) => sendView(toLocation.pathname));
 
 declare module "@tanstack/react-router" {
   interface Register {
