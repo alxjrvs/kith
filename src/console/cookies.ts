@@ -17,8 +17,17 @@ export const STATE_COOKIE = "kith_oauth_state";
 /** Where to land after the callback: the page "Sign in" was pressed on. */
 export const NEXT_COOKIE = "kith_next";
 
-/** A week, matching Discord's own access-token lifetime. */
-const SESSION_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * Sixty days, renewed as it is used (see `renewing`). Signing in is the part of
+ * Kith people find hardest, so somebody who keeps coming back should almost
+ * never have to do it twice. The cookie still carries nothing a role is read
+ * from: roles come from the bot token on every request.
+ */
+export const SESSION_SECONDS = 60 * 24 * 60 * 60;
+/** A session this old (a week) is re-issued for another full term on its next use. */
+const RENEW_AFTER_SECONDS = 7 * 24 * 60 * 60;
+/** How long a sign-in link from Discord (`/console`) stays good. */
+export const LOGIN_LINK_SECONDS = 10 * 60;
 /** Long enough to log in, short enough that a leaked link is not a key. */
 const STATE_SECONDS = 10 * 60;
 
@@ -35,10 +44,74 @@ const STATE_SECONDS = 10 * 60;
  */
 export type Purpose = "session" | "login";
 
-export async function issueSession(env: Env, userId: string, now: Date): Promise<string> {
+/**
+ * How a session was begun. `oauth` is Discord's authorize page, and lives only
+ * while Kith's stored token pair for that person still refreshes. `discord` is a
+ * link the bot handed that person inside Discord (`/console`): Discord already
+ * told Kith who clicked, so there is no token pair to check.
+ *
+ * An `oauth` cookie is written exactly as before this existed, so every cookie
+ * already in a browser still reads.
+ */
+export type SessionVia = "oauth" | "discord";
+
+export interface SessionClaim {
+  userId: string;
+  via: SessionVia;
+  /** Unix seconds. */
+  expiresAt: number;
+}
+
+export async function issueSession(
+  env: Env,
+  userId: string,
+  now: Date,
+  via: SessionVia = "oauth",
+): Promise<string> {
   const expiresAt = Math.floor(now.getTime() / 1000) + SESSION_SECONDS;
-  const payload = `${userId}.${expiresAt}`;
+  const payload = via === "oauth" ? `${userId}.${expiresAt}` : `${userId}.${expiresAt}.${via}`;
   return `${payload}.${await sign(env, "session", payload)}`;
+}
+
+/**
+ * A fresh cookie for a session worth renewing, or undefined. Somebody who uses
+ * Kith at least every couple of months stays signed in indefinitely.
+ */
+export async function renewing(
+  env: Env,
+  claim: SessionClaim,
+  now: Date,
+): Promise<string | undefined> {
+  const issuedAt = claim.expiresAt - SESSION_SECONDS;
+  if (Math.floor(now.getTime() / 1000) - issuedAt < RENEW_AFTER_SECONDS) return undefined;
+  return issueSession(env, claim.userId, now, claim.via);
+}
+
+/**
+ * A one-use-window sign-in link's token: whoever opens it within ten minutes is
+ * signed in as `userId`. Only ever minted in reply to that person's own
+ * interaction, and only ever shown to them (an ephemeral reply).
+ */
+export async function issueLoginToken(env: Env, userId: string, now: Date): Promise<string> {
+  const expiresAt = Math.floor(now.getTime() / 1000) + LOGIN_LINK_SECONDS;
+  const payload = `${userId}.${expiresAt}`;
+  return `${payload}.${await sign(env, "login", payload)}`;
+}
+
+/** The id a sign-in link names, if it is ours and still good. */
+export async function readLoginToken(
+  env: Env,
+  token: string | undefined,
+  now: Date,
+): Promise<string | undefined> {
+  if (!token) return undefined;
+  const parts = token.split(".");
+  if (parts.length !== 3) return undefined;
+  const [userId, expiresAt, signature] = parts as [string, string, string];
+  if (!/^\d+$/.test(userId) || !/^\d+$/.test(expiresAt)) return undefined;
+  if (!(await verify(env, "login", `${userId}.${expiresAt}`, signature))) return undefined;
+  if (Number(expiresAt) <= Math.floor(now.getTime() / 1000)) return undefined;
+  return userId;
 }
 
 /**
@@ -53,6 +126,15 @@ export async function readSession(
   cookie: string | undefined,
   now: Date,
 ): Promise<string | undefined> {
+  return (await readSessionClaim(env, cookie, now))?.userId;
+}
+
+/** The whole of what a session cookie says, if it is ours and unexpired. */
+export async function readSessionClaim(
+  env: Env,
+  cookie: string | undefined,
+  now: Date,
+): Promise<SessionClaim | undefined> {
   if (!cookie) return undefined;
 
   const cut = cookie.lastIndexOf(".");
@@ -62,11 +144,12 @@ export async function readSession(
   const signature = cookie.slice(cut + 1);
   if (!(await verify(env, "session", payload, signature))) return undefined;
 
-  const [userId, expiresAt] = payload.split(".");
-  if (!userId || !expiresAt) return undefined;
+  const [userId, expiresAt, via = "oauth", ...rest] = payload.split(".");
+  if (!userId || !expiresAt || rest.length > 0) return undefined;
+  if (via !== "oauth" && via !== "discord") return undefined;
   if (Number(expiresAt) <= Math.floor(now.getTime() / 1000)) return undefined;
 
-  return userId;
+  return { userId, via, expiresAt: Number(expiresAt) };
 }
 
 export function sessionCookie(value: string): string {

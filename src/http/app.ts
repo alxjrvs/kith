@@ -17,6 +17,9 @@ import {
   sessionCookie,
   stateCookie,
   issueSession,
+  readLoginToken,
+  readSessionClaim,
+  renewing,
 } from "../console/cookies.ts";
 import { authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oauth.ts";
 import { sessionFrom } from "../console/session.ts";
@@ -72,6 +75,23 @@ export function createApp() {
     const to = legacyRedirect(c.req.method, new URL(c.req.url));
     if (to) return c.redirect(to, 301);
     await next();
+  });
+
+  /**
+   * A session in use is renewed for another full term once it is a week old, so
+   * somebody who keeps coming back is never asked to sign in again. Skipped when
+   * the response already sets the session cookie (a sign-in, a sign-out, a
+   * deletion), which always has the last word.
+   */
+  app.use("*", async (c, next) => {
+    await next();
+    const raw = readCookie(c.req.header("cookie"), SESSION_COOKIE);
+    if (!raw || c.req.path.startsWith("/ics/") || c.req.path.startsWith("/media/")) return;
+    if ((c.res.headers.get("set-cookie") ?? "").includes(`${SESSION_COOKIE}=`)) return;
+    const claim = await readSessionClaim(c.env, raw, new Date());
+    if (!claim) return;
+    const fresh = await renewing(c.env, claim, new Date());
+    if (fresh) c.res.headers.append("set-cookie", sessionCookie(fresh));
   });
 
   app.get("/healthz", (c) => c.json({ ok: true, environment: c.env.ENVIRONMENT }));
@@ -173,6 +193,20 @@ export function createApp() {
     const next = safeNext(c.req.query("next"));
     c.header("set-cookie", next ? nextCookie(next) : clear(NEXT_COOKIE), { append: true });
     return c.redirect(authorizeUrl(c.env, new URL(c.req.url).origin, state), 302);
+  });
+
+  /**
+   * Sign in from Discord. `/console` replies, to that person only, with a link
+   * carrying a ten-minute token Kith signed for the id Discord told it clicked.
+   * Nobody logs in to anything: Discord already knows who they are.
+   */
+  app.get("/console/login/discord", async (c) => {
+    const userId = await readLoginToken(c.env, c.req.query("t"), new Date());
+    if (!userId) {
+      return c.text("That sign-in link has run out. Ask for a fresh one with /console in Discord.", 400);
+    }
+    c.header("set-cookie", sessionCookie(await issueSession(c.env, userId, new Date(), "discord")));
+    return c.redirect(safeNext(c.req.query("next")) ?? "/", 302);
   });
 
   app.get("/console/callback", async (c) => {

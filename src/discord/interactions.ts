@@ -23,6 +23,7 @@ import { cancelPlayed, takesIntent } from "../sessions/lifecycle.ts";
 import { adminUser, runnerOf } from "./admin-dm.ts";
 import { loadProjectionTarget, sessionTitle } from "../projection/target.ts";
 import { loginLink } from "../console/link.ts";
+import { issueLoginToken } from "../console/cookies.ts";
 import { mayRecap, writeRecap } from "../logs/recap.ts";
 import {
   answerPoll,
@@ -440,15 +441,27 @@ async function console_(
   const actor = actorOf(interaction);
   if (!actor) return ephemeral("Kith could not tell who asked.");
 
-  const linkLine = `**The Kith console** — <${loginLink(ctx.origin)}>`;
+  // Discord has just told Kith who this is, so the link signs them in without a
+  // trip through Discord's authorize page. Only they see it (ephemeral), and it
+  // runs out in ten minutes. The plain login link stays for a computer where
+  // they would rather go through Discord's own page.
+  await rememberUser(env, actor);
+  const token = await issueLoginToken(env, actor.id, new Date());
+  const signIn = `${ctx.origin}/console/login/discord?t=${encodeURIComponent(token)}`;
 
   return ephemeral(
     [
-      linkLine,
+      "**Sign in to Kith** with the button below. It works for the next ten minutes, and only for you.",
       "",
+      `**The Kith console** — <${loginLink(ctx.origin)}>`,
       `**What Kith knows about you** — <${ctx.origin}/privacy>`,
     ].join("\n"),
-    [row(button("Delete my data", encodeCustomId({ action: "privacy", arg: "delete" }), ButtonStyle.DANGER))],
+    [
+      row(
+        { type: ComponentType.BUTTON, style: ButtonStyle.LINK, label: "Sign in to Kith", url: signIn },
+        button("Delete my data", encodeCustomId({ action: "privacy", arg: "delete" }), ButtonStyle.DANGER),
+      ),
+    ],
   );
 }
 

@@ -5,10 +5,14 @@ import { createApp } from "../src/http/app.ts";
 import {
   SESSION_COOKIE,
   STATE_COOKIE,
+  issueLoginToken,
   issueSession,
   readCookie,
+  readLoginToken,
   readSession,
+  readSessionClaim,
 } from "../src/console/cookies.ts";
+import { sessionFrom } from "../src/console/session.ts";
 import { SCOPE, storedTokens } from "../src/console/oauth.ts";
 
 /**
@@ -205,8 +209,8 @@ describe("the session cookie", () => {
   it("refuses one that has expired", async () => {
     const e = consoleEnv();
     const cookie = await issueSession(e, "1001", NOW);
-    const nextMonth = new Date(NOW.getTime() + 30 * 86_400_000);
-    expect(await readSession(e, cookie, nextMonth)).toBeUndefined();
+    const twoMonthsOn = new Date(NOW.getTime() + 61 * 86_400_000);
+    expect(await readSession(e, cookie, twoMonthsOn)).toBeUndefined();
   });
 
   it("refuses nonsense without throwing", async () => {
@@ -214,5 +218,89 @@ describe("the session cookie", () => {
     for (const cookie of ["", "x", "a.b", "1001.9999999999.zz", "1001.9999999999." + "0".repeat(64)]) {
       expect(await readSession(e, cookie, NOW)).toBeUndefined();
     }
+  });
+});
+
+describe("signing in from Discord", () => {
+  it("a /console token signs in whoever opens it, for ten minutes", async () => {
+    const e = consoleEnv();
+    const token = await issueLoginToken(e, "1001", NOW);
+    expect(await readLoginToken(e, token, NOW)).toBe("1001");
+    expect(await readLoginToken(e, token, new Date(NOW.getTime() + 11 * 60_000))).toBeUndefined();
+    expect(await readLoginToken(e, token.replace("1001", "1002"), NOW)).toBeUndefined();
+  });
+
+  it("is never mistaken for a session, nor a session for it", async () => {
+    const e = consoleEnv();
+    const token = await issueLoginToken(e, "1001", NOW);
+    const session = await issueSession(e, "1001", NOW);
+    expect(await readSession(e, token, NOW)).toBeUndefined();
+    expect(await readLoginToken(e, session, NOW)).toBeUndefined();
+  });
+
+  it("the link sets a session that needs no Discord token pair", async () => {
+    const e = consoleEnv();
+    await env.DB.prepare("INSERT INTO users (discord_id, username, feed_token) VALUES ('1001', 'ada', 'ft-1001')").run();
+    const token = await issueLoginToken(e, "1001", new Date());
+    const response = await get(`/console/login/discord?t=${encodeURIComponent(token)}&next=/games`);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/games");
+
+    const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
+    const claim = await readSessionClaim(e, readCookie(cookie, SESSION_COOKIE), new Date());
+    expect(claim).toMatchObject({ userId: "1001", via: "discord" });
+    expect(await sessionFrom(e, cookie, new Date())).toEqual({ userId: "1001" });
+
+    // Deleting your data signs you out everywhere, link or not.
+    await env.DB.prepare("DELETE FROM users").run();
+    expect(await sessionFrom(e, cookie, new Date())).toBeUndefined();
+  });
+
+  it("refuses a link that has run out, and sets nothing", async () => {
+    const token = await issueLoginToken(consoleEnv(), "1001", new Date(Date.now() - 11 * 60_000));
+    const response = await get(`/console/login/discord?t=${encodeURIComponent(token)}`);
+    expect(response.status).toBe(400);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("an oauth session still needs its token pair", async () => {
+    const e = consoleEnv();
+    const cookie = `${SESSION_COOKIE}=${await issueSession(e, "1001", new Date())}`;
+    expect(await sessionFrom(e, cookie, new Date())).toBeUndefined();
+  });
+});
+
+describe("staying signed in", () => {
+  it("renews a session over a week old on its next use", async () => {
+    const e = consoleEnv();
+    const old = await issueSession(e, "1001", new Date(Date.now() - 8 * 86_400_000), "discord");
+    const response = await get("/healthz", `${SESSION_COOKIE}=${old}`);
+    const set = response.headers.get("set-cookie") ?? "";
+    expect(set).toContain(`${SESSION_COOKIE}=`);
+    const fresh = readCookie(set.split(";")[0], SESSION_COOKIE);
+    const claim = await readSessionClaim(e, fresh, new Date());
+    expect(claim).toMatchObject({ userId: "1001", via: "discord" });
+    expect(claim!.expiresAt).toBeGreaterThan(Date.now() / 1000 + 59 * 86_400);
+  });
+
+  it("leaves a recent session alone", async () => {
+    const recent = await issueSession(consoleEnv(), "1001", new Date());
+    const response = await get("/healthz", `${SESSION_COOKIE}=${recent}`);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("never renews over a sign-out", async () => {
+    const old = await issueSession(consoleEnv(), "1001", new Date(Date.now() - 8 * 86_400_000));
+    const response = await app.fetch(
+      new Request("https://kith.test/console/logout", {
+        method: "POST",
+        redirect: "manual",
+        headers: { cookie: `${SESSION_COOKIE}=${old}` },
+      }),
+      consoleEnv(),
+    );
+    const set = response.headers.get("set-cookie") ?? "";
+    expect(set).toContain("Max-Age=0");
+    expect(set.match(new RegExp(`${SESSION_COOKIE}=`, "g"))).toHaveLength(1);
   });
 });
