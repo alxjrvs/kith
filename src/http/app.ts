@@ -214,7 +214,9 @@ export function createApp() {
     const userId = await readLoginToken(c.env, token, new Date());
     if (!userId || !token) return c.html(loginLinkPage(undefined), 400);
     const who = await getUser(c.env, userId);
-    return c.html(loginLinkPage({ token, name: who?.globalName ?? who?.username ?? "you" }));
+    return c.html(
+      loginLinkPage({ token, name: who?.globalName ?? who?.username ?? "you", next: safeNext(c.req.query("next")) }),
+    );
   });
 
   app.post("/console/login/discord", async (c) => {
@@ -225,7 +227,7 @@ export function createApp() {
     const userId = await readLoginToken(c.env, typeof form.t === "string" ? form.t : undefined, new Date());
     if (!userId) return c.html(loginLinkPage(undefined), 400);
     c.header("set-cookie", sessionCookie(await issueSession(c.env, userId, new Date(), "discord")));
-    return c.redirect("/", 303);
+    return c.redirect(safeNext(typeof form.next === "string" ? form.next : undefined) ?? "/", 303);
   });
 
   app.get("/console/callback", async (c) => {

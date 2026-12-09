@@ -4,15 +4,21 @@
  * does nothing: a link preview, a prefetch, or a link passed to somebody else
  * cannot quietly sign a browser in as anyone.
  *
+ * `same-origin` referrers, never `no-referrer`: under that policy a browser sends
+ * `Origin: null` with the form, and the POST checks the origin.
+ *
  * Plain HTML from the Worker rather than an SPA route: it has one job, and it
  * must work before the site's own script knows who anybody is.
  */
-export function loginLinkPage(link: { token: string; name: string } | undefined): string {
+export function loginLinkPage(
+  link: { token: string; name: string; next?: string | undefined } | undefined,
+): string {
   const body = link
     ? `<h1>Sign in to Kith</h1>
 <p>You're signing in as <strong>${escapeHtml(link.name)}</strong>, from your Discord.</p>
 <form method="post" action="/console/login/discord">
   <input type="hidden" name="t" value="${escapeHtml(link.token)}">
+  ${link.next ? `<input type="hidden" name="next" value="${escapeHtml(link.next)}">` : ""}
   <button type="submit">Sign in</button>
 </form>
 <p class="muted">Not you? Close this page.</p>`
@@ -25,7 +31,7 @@ export function loginLinkPage(link: { token: string; name: string } | undefined)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <title>Sign in to Kith</title>
 <style>
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #211d1b; color: #f4eee8;

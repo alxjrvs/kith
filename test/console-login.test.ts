@@ -257,12 +257,14 @@ describe("signing in from Discord", () => {
     ).run();
     const token = await issueLoginToken(e, "1001", new Date());
 
-    const page = await get(`/console/login/discord?t=${encodeURIComponent(token)}`);
+    const page = await get(`/console/login/discord?t=${encodeURIComponent(token)}&next=/games`);
     expect(page.status).toBe(200);
     expect(page.headers.get("set-cookie")).toBeNull();
     const html = await page.text();
     expect(html).toContain("Ada &#60;L&#62;");
     expect(html).toContain('method="post"');
+    expect(html).toContain('name="next" value="/games"');
+    expect(html).not.toContain("no-referrer");
 
     const response = await postLink(token);
     expect(response.status).toBe(303);
