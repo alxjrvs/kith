@@ -5,7 +5,8 @@
  * organiser console.
  */
 export function signInHref(next: string = currentPath()): string {
-  return `/console/login?next=${encodeURIComponent(next)}`;
+  // `app=1`: open the Discord app on a phone, where people are already signed in.
+  return `/console/login?app=1&next=${encodeURIComponent(next)}`;
 }
 
 function currentPath(): string {

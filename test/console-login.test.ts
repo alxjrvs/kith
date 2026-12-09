@@ -96,7 +96,8 @@ describe("the authorize redirect", () => {
     const state = new URL(response.headers.get("location")!).searchParams.get("state");
     const cookie = response.headers.get("set-cookie") ?? "";
 
-    expect(state).toMatch(/^[0-9a-f]{32}$/);
+    // Random, with an expiry and Kith's signature, so a callback in another browser can trust it.
+    expect(state).toMatch(/^[0-9a-f]{32}\.\d+\.[0-9a-f]{64}$/);
     expect(readCookie(cookie.split(";")[0], STATE_COOKIE)).toBe(state);
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
@@ -380,5 +381,139 @@ describe("staying signed in", () => {
     const set = response.headers.get("set-cookie") ?? "";
     expect(set).toContain("Max-Age=0");
     expect(set.match(new RegExp(`${SESSION_COOKIE}=`, "g"))).toHaveLength(1);
+  });
+});
+
+describe("opening the Discord app, and finishing in another browser", () => {
+  it("the site's button gets a page that tries the app, with the website to fall back to", async () => {
+    const response = await get("/console/login?app=1&next=/games");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("discord://-/oauth2/authorize?");
+    expect(html).toContain("intent://-/oauth2/authorize?");
+    expect(html).toContain("package=com.discord");
+    // The app is asked to consent; the website keeps prompt=none.
+    expect(html).toMatch(/discord:\/\/-\/oauth2\/authorize\?[^"]*prompt=consent/);
+    expect(html).toMatch(/"web":"https:\/\/discord\.com\/oauth2\/authorize\?[^"]*prompt=none/);
+    expect(html).toContain("scope=identify");
+    expect(response.headers.get("set-cookie")).toContain(`${STATE_COOKIE}=`);
+  });
+
+  it("shows a code, not a session, where Discord sent them back", async () => {
+    const start = await get("/console/login?app=1&next=/games");
+    const state = readCookie(start.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+
+    // Another browser: no state cookie.
+    const elsewhere = await get(`/console/callback?code=c1&state=${encodeURIComponent(state)}`);
+    expect(elsewhere.status).toBe(200);
+    expect(elsewhere.headers.get("set-cookie") ?? "").not.toMatch(new RegExp(`${SESSION_COOKIE}=[^;]`));
+    const code = (await elsewhere.text()).match(/class="code">(\d{3}) (\d{3})</)!.slice(1).join("");
+
+    // Back where they started, with its state cookie: the code signs that browser in.
+    const back = await app.fetch(
+      new Request("https://kith.test/console/login/handoff", {
+        method: "POST",
+        redirect: "manual",
+        headers: {
+          origin: "https://kith.test",
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `${STATE_COOKIE}=${state}; kith_next=%2Fgames`,
+        },
+        body: new URLSearchParams({ code: `${code.slice(0, 3)} ${code.slice(3)}` }),
+      }),
+      consoleEnv(),
+    );
+    expect(back.status).toBe(303);
+    expect(back.headers.get("location")).toBe("/games");
+    expect(back.headers.get("set-cookie")).toMatch(new RegExp(`${SESSION_COOKIE}=[^;]`));
+  });
+
+  function redeem(state: string, code: string) {
+    return app.fetch(
+      new Request("https://kith.test/console/login/handoff", {
+        method: "POST",
+        redirect: "manual",
+        headers: { origin: "https://kith.test", "content-type": "application/x-www-form-urlencoded", cookie: `${STATE_COOKIE}=${state}` },
+        body: new URLSearchParams({ code }),
+      }),
+      consoleEnv(),
+    );
+  }
+
+  it("takes five wrong codes, then nothing", async () => {
+    const start = await get("/console/login?app=1");
+    const state = readCookie(start.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+    const shown = await (await get(`/console/callback?code=c1&state=${encodeURIComponent(state)}`)).text();
+    const code = shown.match(/class="code">(\d{3}) (\d{3})</)!.slice(1).join("");
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) expect((await redeem(state, wrong)).status).toBe(400);
+    expect((await redeem(state, code)).status).toBe(400);
+    // Spent, it no longer holds the sign-in against another account.
+    meResponse = () => Response.json({ id: "2002", username: "bea", global_name: "Bea" });
+    const next = await get(`/console/callback?code=c2&state=${encodeURIComponent(state)}`);
+    expect(await next.text()).toContain("<strong>Bea</strong>");
+  });
+
+  it("won't take a code from a browser holding a different sign-in's state", async () => {
+    const a = await get("/console/login?app=1");
+    const stateA = readCookie(a.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+    const shown = await (await get(`/console/callback?code=c1&state=${encodeURIComponent(stateA)}`)).text();
+    const code = shown.match(/class="code">(\d{3}) (\d{3})</)!.slice(1).join("");
+    const b = await get("/console/login?app=1");
+    const stateB = readCookie(b.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+    expect((await redeem(stateB, code)).status).toBe(400);
+  });
+
+  it("names the account on the code page, and never hands a sign-in to another account", async () => {
+    const start = await get("/console/login?app=1");
+    const state = readCookie(start.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+    const first = await get(`/console/callback?code=c1&state=${encodeURIComponent(state)}`);
+    expect(await first.text()).toContain("<strong>Ada</strong>");
+    // The same person again (a lost code page): a fresh code.
+    const again = await get(`/console/callback?code=c2&state=${encodeURIComponent(state)}`);
+    expect(again.status).toBe(200);
+    expect(await again.text()).toContain('class="code"');
+    // Somebody else on the same sign-in: refused.
+    meResponse = () => Response.json({ id: "2002", username: "eve", global_name: "Eve" });
+    const other = await get(`/console/callback?code=c3&state=${encodeURIComponent(state)}`);
+    expect(other.status).toBe(400);
+    expect(await other.text()).not.toContain('class="code"');
+  });
+
+  it("a reload of the app page keeps its sign-in and doesn't relaunch the app", async () => {
+    const start = await get("/console/login?app=1");
+    const state = readCookie(start.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+    const reload = await get("/console/login?app=1&resume=1", `${STATE_COOKIE}=${state}`);
+    expect(readCookie(reload.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)).toBe(state);
+    expect(await reload.text()).toContain('"launch":false');
+    // A button pressed again starts afresh and opens the app.
+    const pressed = await get("/console/login?app=1", `${STATE_COOKIE}=${state}`);
+    expect(readCookie(pressed.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)).not.toBe(state);
+    expect(await pressed.text()).toContain('"launch":true');
+    // Back to it once signed in: straight on.
+    await env.DB.prepare(
+      "INSERT INTO users (discord_id, username, feed_token, created_at) VALUES ('1001', 'ada', 'ft-1001', unixepoch() - 60)",
+    ).run();
+    const session = await issueSession(consoleEnv(), "1001", new Date(), "discord");
+    const back = await get("/console/login?app=1&resume=1&next=/games", `${SESSION_COOKIE}=${session}`);
+    expect(back.status).toBe(302);
+    expect(back.headers.get("location")).toBe("/games");
+  });
+
+  it("spends a try on every guess, even side by side", async () => {
+    const start = await get("/console/login?app=1");
+    const state = readCookie(start.headers.get("set-cookie")!.split(";")[0], STATE_COOKIE)!;
+    const shown = await (await get(`/console/callback?code=c1&state=${encodeURIComponent(state)}`)).text();
+    const code = shown.match(/class="code">(\d{3}) (\d{3})</)!.slice(1).join("");
+    const wrong = code === "000000" ? "111111" : "000000";
+    const results = await Promise.all(Array.from({ length: 8 }, () => redeem(state, wrong)));
+    expect(results.every((r) => r.status === 400)).toBe(true);
+    expect((await redeem(state, code)).status).toBe(400);
+  });
+
+  it("refuses a state Kith didn't sign, without asking Discord anything", async () => {
+    const response = await get(`/console/callback?code=c1&state=${"a".repeat(32)}.9999999999.${"0".repeat(64)}`);
+    expect(response.status).toBe(400);
+    expect(tokenRequests).toEqual([]);
   });
 });

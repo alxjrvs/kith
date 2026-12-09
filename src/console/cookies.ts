@@ -28,8 +28,8 @@ export const SESSION_SECONDS = 60 * 24 * 60 * 60;
 const RENEW_AFTER_SECONDS = 7 * 24 * 60 * 60;
 /** How long a sign-in link from Discord (`/console`) stays good. */
 export const LOGIN_LINK_SECONDS = 10 * 60;
-/** Long enough to log in, short enough that a leaked link is not a key. */
-const STATE_SECONDS = 10 * 60;
+/** Long enough to log in (in the Discord app and back, too), short enough that a leaked link is not a key. */
+const STATE_SECONDS = 20 * 60;
 
 /**
  * Everything signed with this key names what it is for, and the purpose is
@@ -42,7 +42,7 @@ const STATE_SECONDS = 10 * 60;
  * "this is a session" a thing the signature attests to rather than a thing the
  * reader assumes.
  */
-export type Purpose = "session" | "login";
+export type Purpose = "session" | "login" | "state";
 
 /**
  * How a session was begun. `oauth` is Discord's authorize page, and lives only
@@ -212,6 +212,31 @@ export function readCookie(header: string | undefined, name: string): string | u
     if (key === name) return rest.join("=") || undefined;
   }
   return undefined;
+}
+
+/**
+ * The OAuth `state`: 128 random bits, an expiry, and Kith's signature over
+ * both. The cookie copy is what a normal callback checks. The signature is
+ * what lets a callback that lands in a *different* browser (Discord's app
+ * often sends people back to their default browser, not the installed game
+ * app they started in) know the state is Kith's and still fresh, so it can
+ * offer a code to carry back, without signing that browser in.
+ */
+export async function mintSignedState(env: Env, now: Date): Promise<string> {
+  const payload = `${mintState()}.${Math.floor(now.getTime() / 1000) + STATE_SECONDS}`;
+  return `${payload}.${await sign(env, "state", payload)}`;
+}
+
+/** The nonce of a state Kith signed and that hasn't run out, or undefined. */
+export async function readSignedState(env: Env, state: string | undefined, now: Date): Promise<string | undefined> {
+  if (!state) return undefined;
+  const parts = state.split(".");
+  if (parts.length !== 3) return undefined;
+  const [nonce, expiresAt, signature] = parts as [string, string, string];
+  if (!/^[0-9a-f]{32}$/.test(nonce) || !/^\d+$/.test(expiresAt)) return undefined;
+  if (!(await verify(env, "state", `${nonce}.${expiresAt}`, signature))) return undefined;
+  if (Number(expiresAt) <= Math.floor(now.getTime() / 1000)) return undefined;
+  return nonce;
 }
 
 /** 128 bits. Used for the OAuth `state`, which exists only to be unguessable. */

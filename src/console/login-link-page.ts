@@ -39,7 +39,7 @@ ${GET_JARVIS}`;
   return shell(body);
 }
 
-function shell(body: string): string {
+export function shell(body: string): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -55,14 +55,17 @@ function shell(body: string): string {
   h1 { font-size: 1.6rem; margin: 0 0 .75rem; }
   .muted { color: #c4b8ad; font-size: .9rem; }
   a { color: #ffb38a; }
-  button { margin: 1rem 0; font: inherit; font-weight: 600; padding: .8rem 2.2rem; border: 0; border-radius: 8px;
-    background: #ff8a4c; color: #1c1714; cursor: pointer; }
+  button, a.button { display: inline-block; margin: 1rem 0; font: inherit; font-weight: 600; padding: .8rem 2.2rem; border: 0;
+    border-radius: 8px; background: #ff8a4c; color: #1c1714; cursor: pointer; text-decoration: none; }
+  input { font: inherit; font-size: 1.4rem; letter-spacing: .2em; text-align: center; width: 9ch; padding: .6rem; border-radius: 8px;
+    border: 1px solid #8f8177; background: #181513; color: #f4eee8; }
+  .code { font-size: 2.4rem; font-weight: 700; letter-spacing: .15em; margin: .5rem 0; }
 </style>
 </head>
 <body><main>${body}</main></body>
 </html>`;
 }
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 }

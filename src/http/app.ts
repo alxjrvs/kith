@@ -12,7 +12,8 @@ import {
   nextCookie,
   nextFromCookie,
   safeNext,
-  mintState,
+  mintSignedState,
+  readSignedState,
   readCookie,
   sessionCookie,
   stateCookie,
@@ -21,7 +22,8 @@ import {
   readSessionClaim,
   renewing,
 } from "../console/cookies.ts";
-import { authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oauth.ts";
+import { appAuthorizeUrls, authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oauth.ts";
+import { appLaunchPage, handoffCodePage, redeemHandoff, startHandoff } from "../console/handoff.ts";
 import { sessionFrom } from "../console/session.ts";
 import { errorPage, loginLinkPage } from "../console/login-link-page.ts";
 import { getUser } from "../db/users.ts";
@@ -205,15 +207,70 @@ export function createApp() {
   app.get("/console/login", async (c) => {
     // Public on purpose: see src/console/link.ts. The state cookie set here is
     // what the callback checks before a code is worth anything.
-    const state = mintState();
+    const appFirst = c.req.query("app") === "1";
+    // The app page marks its own address `resume=1` once it has launched, so
+    // a reload or a trip back to it keeps the sign-in it started (a code may
+    // be on its way back to it) rather than opening the app again. Any button
+    // press starts afresh.
+    const resuming = appFirst && c.req.query("resume") === "1";
+    if (resuming && (await sessionFrom(c.env, c.req.header("cookie"), new Date()))) {
+      return c.redirect(safeNext(c.req.query("next")) ?? "/console", 302);
+    }
+    const held = readCookie(c.req.header("cookie"), STATE_COOKIE);
+    const reused = resuming && (await readSignedState(c.env, held, new Date())) ? held : undefined;
+    const state = reused ?? (await mintSignedState(c.env, new Date()));
     c.header("set-cookie", stateCookie(state));
     // The site passes the page it was on; the slash command's link passes
     // nothing and lands in the organiser console, as it always has.
     const next = safeNext(c.req.query("next"));
     c.header("set-cookie", next ? nextCookie(next) : clear(NEXT_COOKIE), { append: true });
     await track(c.env, "signin.start", {
-      persist: false, detail: next?.includes("signup=") ? "from a signup button" : next ? "from the site" : "from /console" });
-    return c.redirect(authorizeUrl(c.env, new URL(c.req.url).origin, state), 302);
+      persist: false,
+      detail: `${next?.includes("signup=") ? "from a signup button" : next ? "from the site" : "from /console"}${appFirst ? ", app first" : ""}`,
+    });
+    const origin = new URL(c.req.url).origin;
+    // The site's buttons ask for the Discord app first (src/console/handoff.ts):
+    // on a phone that's where people are already signed in.
+    if (appFirst) return c.html(appLaunchPage(appAuthorizeUrls(c.env, origin, state), next ?? "/console", !resuming));
+    return c.redirect(authorizeUrl(c.env, origin, state), 302);
+  });
+
+  /**
+   * The code from a sign-in that finished in another browser, typed back in
+   * the one that started it. Its state cookie names the sign-in; the code
+   * proves the person in front of it finished it.
+   */
+  app.post("/console/login/handoff", async (c) => {
+    if (c.req.header("origin") !== new URL(c.req.url).origin) return c.text("Forbidden", 403);
+    const nonce = await readSignedState(c.env, readCookie(c.req.header("cookie"), STATE_COOKIE), new Date());
+    const form = await c.req.parseBody();
+    const code = typeof form.code === "string" ? form.code.replace(/\s+/g, "") : "";
+    const outcome = nonce ? await redeemHandoff(c.env, nonce, code) : ({ refused: "gone" } as const);
+    if ("refused" in outcome) {
+      await track(c.env, "signin.failed", { detail: `handoff code ${outcome.refused}` });
+      return c.html(
+        errorPage(
+          outcome.refused === "wrong" ? "That code didn't match" : "That sign-in has run out",
+          outcome.refused === "wrong"
+            ? "Go back and check the code, or sign in again."
+            : "Codes only last a few minutes. Sign in again and you'll get a fresh one.",
+        ),
+        400,
+      );
+    }
+    await track(c.env, "signin.done", { userId: outcome.userId, detail: "discord, code carried back" });
+    c.header("set-cookie", clear(STATE_COOKIE));
+    c.header("set-cookie", sessionCookie(await issueSession(c.env, outcome.userId, new Date())), { append: true });
+    const next = nextFromCookie(readCookie(c.req.header("cookie"), NEXT_COOKIE));
+    c.header("set-cookie", clear(NEXT_COOKIE), { append: true });
+    return c.redirect(next ?? "/console", 303);
+  });
+
+  /** Whether this browser is signed in now, for the launch page coming back to the front. */
+  app.get("/console/login/handoff/status", async (c) => {
+    const session = await sessionFrom(c.env, c.req.header("cookie"), new Date());
+    c.header("cache-control", "no-store");
+    return c.json({ signedIn: Boolean(session) });
   });
 
   /**
@@ -273,6 +330,40 @@ export function createApp() {
       c.header("set-cookie", clear(STATE_COOKIE));
       c.header("set-cookie", clear(NEXT_COOKIE), { append: true });
       return c.redirect(withQuery(next, "signin", "cancelled"), 302);
+    }
+
+    // Discord brought them back to a different browser from the one they
+    // started in (its app opens the default browser). The state is still
+    // Kith's and fresh, so finish with Discord and show a code to carry back;
+    // this browser itself is not signed in.
+    if (code && returned && (!expected || returned !== expected)) {
+      const nonce = await readSignedState(c.env, returned, new Date());
+      if (nonce) {
+        try {
+          const origin = new URL(c.req.url).origin;
+          const pair = await exchangeCode(c.env, origin, code);
+          const user = await identify(pair.accessToken);
+          await storeTokens(c.env, user, pair);
+          const shown = await startHandoff(c.env, nonce, user.id, Number(returned.split(".")[1]));
+          if (!shown) {
+            await track(c.env, "signin.failed", { userId: user.id, detail: "handoff: another account holds this sign-in" });
+            return c.html(
+              errorPage(
+                "Another Discord account finished this sign-in",
+                "Go back to Kith and type the code you were shown, or press Sign in there again to start over with this account.",
+              ),
+              400,
+            );
+          }
+          await confirmClaimsFor(c.env, user).catch((error) => console.warn("could not confirm interest claims", error));
+          await track(c.env, "signin.done", { userId: user.id, detail: "discord, in another browser: code shown" });
+          return c.html(handoffCodePage(shown, user.global_name ?? user.username));
+        } catch (error) {
+          console.error("handoff sign-in failed", error);
+          await track(c.env, "signin.failed", { detail: `handoff: ${String(error).slice(0, 160)}` });
+          return c.html(errorPage("Discord didn't finish that sign-in", "Try signing in again in a moment."), 502);
+        }
+      }
     }
 
     if (!code || !returned || !expected || returned !== expected) {

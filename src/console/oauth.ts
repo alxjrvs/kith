@@ -31,6 +31,27 @@ export function redirectUri(origin: string): string {
 }
 
 export function authorizeUrl(env: Env, origin: string, state: string): string {
+  return authorizeParams(env, origin, state, "none").toString();
+}
+
+/**
+ * The same authorize request, opened in the Discord app on a phone, where the
+ * person is already signed in. Discord doesn't document this link (its own
+ * universal links leave `/oauth2/authorize` to the browser), so the page that
+ * uses it always has the website to fall back to. `prompt=consent`, because
+ * `none` can leave the iPhone app's Authorize screen hanging.
+ */
+export function appAuthorizeUrls(env: Env, origin: string, state: string): { ios: string; android: string; web: string } {
+  const web = authorizeParams(env, origin, state, "none").toString();
+  const query = authorizeParams(env, origin, state, "consent").search;
+  return {
+    ios: `discord://-/oauth2/authorize${query}`,
+    android: `intent://-/oauth2/authorize${query}#Intent;scheme=discord;package=com.discord;S.browser_fallback_url=${encodeURIComponent(web)};end`,
+    web,
+  };
+}
+
+function authorizeParams(env: Env, origin: string, state: string, prompt: "none" | "consent"): URL {
   const url = new URL(DISCORD_AUTHORIZE);
   url.searchParams.set("client_id", env.DISCORD_APPLICATION_ID);
   url.searchParams.set("response_type", "code");
@@ -42,8 +63,8 @@ export function authorizeUrl(env: Env, origin: string, state: string): string {
   // is upstream: the link is short-lived and comes from a command only that
   // person can run, so making them re-approve the same scope weekly would buy
   // nothing and train them to click through it.
-  url.searchParams.set("prompt", "none");
-  return url.toString();
+  url.searchParams.set("prompt", prompt);
+  return url;
 }
 
 export interface TokenPair {
