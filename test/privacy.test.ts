@@ -114,9 +114,9 @@ describe("delete-my-data", () => {
     const url = json.data.components[0]!.components.find((c) => c.url)?.url;
     expect(url).toMatch(/^https:\/\/kith\.test\/console\/login\/discord\?t=/);
 
-    const response = await app.fetch(new Request(url!, { redirect: "manual" }), discord.env(env));
-    expect(response.status).toBe(302);
-    expect(response.headers.get("set-cookie")).toContain(`${SESSION_COOKIE}=`);
+    const page = await app.fetch(new Request(url!, { redirect: "manual" }), discord.env(env));
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("ada");
   });
 
   it("offers the delete button on /console, with a link to the policy", async () => {

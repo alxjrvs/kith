@@ -221,6 +221,18 @@ describe("the session cookie", () => {
   });
 });
 
+function postLink(token: string, origin = "https://kith.test") {
+  return app.fetch(
+    new Request("https://kith.test/console/login/discord", {
+      method: "POST",
+      redirect: "manual",
+      headers: { origin, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ t: token }),
+    }),
+    consoleEnv(),
+  );
+}
+
 describe("signing in from Discord", () => {
   it("a /console token signs in whoever opens it, for ten minutes", async () => {
     const e = consoleEnv();
@@ -238,27 +250,50 @@ describe("signing in from Discord", () => {
     expect(await readLoginToken(e, session, NOW)).toBeUndefined();
   });
 
-  it("the link sets a session that needs no Discord token pair", async () => {
+  it("the link names the account, and signs in only when pressed", async () => {
     const e = consoleEnv();
-    await env.DB.prepare("INSERT INTO users (discord_id, username, feed_token) VALUES ('1001', 'ada', 'ft-1001')").run();
+    await env.DB.prepare(
+      "INSERT INTO users (discord_id, username, global_name, feed_token, created_at) VALUES ('1001', 'ada', 'Ada <L>', 'ft-1001', unixepoch() - 60)",
+    ).run();
     const token = await issueLoginToken(e, "1001", new Date());
-    const response = await get(`/console/login/discord?t=${encodeURIComponent(token)}&next=/games`);
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("/games");
+
+    const page = await get(`/console/login/discord?t=${encodeURIComponent(token)}`);
+    expect(page.status).toBe(200);
+    expect(page.headers.get("set-cookie")).toBeNull();
+    const html = await page.text();
+    expect(html).toContain("Ada &#60;L&#62;");
+    expect(html).toContain('method="post"');
+
+    const response = await postLink(token);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/");
 
     const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
     const claim = await readSessionClaim(e, readCookie(cookie, SESSION_COOKIE), new Date());
     expect(claim).toMatchObject({ userId: "1001", via: "discord" });
     expect(await sessionFrom(e, cookie, new Date())).toEqual({ userId: "1001" });
 
-    // Deleting your data signs you out everywhere, link or not.
+    // Deleting your data signs you out everywhere, link or not, and a row made
+    // again later by a click in Discord does not bring an older session back.
     await env.DB.prepare("DELETE FROM users").run();
     expect(await sessionFrom(e, cookie, new Date())).toBeUndefined();
+    await env.DB.prepare(
+      "INSERT INTO users (discord_id, username, feed_token, created_at) VALUES ('1001', 'ada', 'ft-2', unixepoch() + 5)",
+    ).run();
+    expect(await sessionFrom(e, cookie, new Date())).toBeUndefined();
+  });
+
+  it("refuses a press posted from another site", async () => {
+    const token = await issueLoginToken(consoleEnv(), "1001", new Date());
+    const response = await postLink(token, "https://evil.example");
+    expect(response.status).toBe(403);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 
   it("refuses a link that has run out, and sets nothing", async () => {
     const token = await issueLoginToken(consoleEnv(), "1001", new Date(Date.now() - 11 * 60_000));
-    const response = await get(`/console/login/discord?t=${encodeURIComponent(token)}`);
+    expect((await get(`/console/login/discord?t=${encodeURIComponent(token)}`)).status).toBe(400);
+    const response = await postLink(token);
     expect(response.status).toBe(400);
     expect(response.headers.get("set-cookie")).toBeNull();
   });
@@ -271,16 +306,37 @@ describe("signing in from Discord", () => {
 });
 
 describe("staying signed in", () => {
-  it("renews a session over a week old on its next use", async () => {
+  beforeEach(async () => {
+    await env.DB.prepare(
+      "INSERT INTO users (discord_id, username, feed_token, created_at) VALUES ('1001', 'ada', 'ft-1001', unixepoch() - 30 * 86400)",
+    ).run();
+  });
+
+  it("renews a session over a week old on its next use, even on an asset page", async () => {
     const e = consoleEnv();
     const old = await issueSession(e, "1001", new Date(Date.now() - 8 * 86_400_000), "discord");
-    const response = await get("/healthz", `${SESSION_COOKIE}=${old}`);
+    const assets = {
+      // Response.redirect's headers are immutable, as ASSETS.fetch's are.
+      fetch: async () => Response.redirect("https://kith.test/elsewhere", 302),
+    };
+    const response = await app.fetch(
+      new Request("https://kith.test/some/page", { headers: { cookie: `${SESSION_COOKIE}=${old}` } }),
+      { ...consoleEnv(), ASSETS: assets },
+    );
+    expect(response.status).toBe(302);
     const set = response.headers.get("set-cookie") ?? "";
     expect(set).toContain(`${SESSION_COOKIE}=`);
     const fresh = readCookie(set.split(";")[0], SESSION_COOKIE);
     const claim = await readSessionClaim(e, fresh, new Date());
     expect(claim).toMatchObject({ userId: "1001", via: "discord" });
     expect(claim!.expiresAt).toBeGreaterThan(Date.now() / 1000 + 59 * 86_400);
+  });
+
+  it("never revives a session that no longer stands", async () => {
+    await env.DB.prepare("DELETE FROM users").run();
+    const old = await issueSession(consoleEnv(), "1001", new Date(Date.now() - 8 * 86_400_000), "discord");
+    const response = await get("/healthz", `${SESSION_COOKIE}=${old}`);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 
   it("leaves a recent session alone", async () => {

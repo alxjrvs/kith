@@ -60,6 +60,8 @@ export interface SessionClaim {
   via: SessionVia;
   /** Unix seconds. */
   expiresAt: number;
+  /** Unix seconds: when this cookie was written (sessions are all one length). */
+  issuedAt: number;
 }
 
 export async function issueSession(
@@ -82,15 +84,18 @@ export async function renewing(
   claim: SessionClaim,
   now: Date,
 ): Promise<string | undefined> {
-  const issuedAt = claim.expiresAt - SESSION_SECONDS;
-  if (Math.floor(now.getTime() / 1000) - issuedAt < RENEW_AFTER_SECONDS) return undefined;
+  if (Math.floor(now.getTime() / 1000) - claim.issuedAt < RENEW_AFTER_SECONDS) return undefined;
   return issueSession(env, claim.userId, now, claim.via);
 }
 
 /**
- * A one-use-window sign-in link's token: whoever opens it within ten minutes is
- * signed in as `userId`. Only ever minted in reply to that person's own
- * interaction, and only ever shown to them (an ephemeral reply).
+ * A sign-in link's token: for ten minutes it can sign a browser in as `userId`,
+ * as many times as it is used (Discord on a phone often opens it in its own
+ * browser first, and a second tap should still work). Only ever minted in reply
+ * to that person's own interaction and shown only to them (an ephemeral reply),
+ * and opening it only shows a page naming the account; signing in takes a press
+ * there (a POST), so a link preview or a link passed to somebody else does not
+ * quietly sign anybody in.
  */
 export async function issueLoginToken(env: Env, userId: string, now: Date): Promise<string> {
   const expiresAt = Math.floor(now.getTime() / 1000) + LOGIN_LINK_SECONDS;
@@ -149,7 +154,7 @@ export async function readSessionClaim(
   if (via !== "oauth" && via !== "discord") return undefined;
   if (Number(expiresAt) <= Math.floor(now.getTime() / 1000)) return undefined;
 
-  return { userId, via, expiresAt: Number(expiresAt) };
+  return { userId, via, expiresAt: Number(expiresAt), issuedAt: Number(expiresAt) - SESSION_SECONDS };
 }
 
 export function sessionCookie(value: string): string {

@@ -35,14 +35,16 @@ export async function sessionFrom(
   const { userId } = claim;
 
   // Begun from a link in Discord: there is no token pair to check, only whether
-  // Kith still holds the person at all (deleting your data signs you out).
+  // Kith still holds the person *as they were when the session began*. Deleting
+  // your data drops the row; a later click in Discord makes a new one, and a
+  // session older than that row is one the deletion was meant to end.
   if (claim.via === "discord") {
     const known = await db(env)
-      .select({ id: schema.users.discordId })
+      .select({ createdAt: schema.users.createdAt })
       .from(schema.users)
       .where(eq(schema.users.discordId, userId))
       .get();
-    return known ? { userId } : undefined;
+    return known && known.createdAt <= claim.issuedAt ? { userId } : undefined;
   }
 
   const stored = await storedTokens(env, userId);

@@ -23,6 +23,8 @@ import {
 } from "../console/cookies.ts";
 import { authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oauth.ts";
 import { sessionFrom } from "../console/session.ts";
+import { loginLinkPage } from "../console/login-link-page.ts";
+import { getUser } from "../db/users.ts";
 import { deleteUserData, describeReceipt } from "../privacy/delete.ts";
 import { feedFor, gameFeedFor, icsResponse } from "../ics/feed.ts";
 import { feedsPanel, rotateFeedToken } from "../ics/feeds-panel.ts";
@@ -91,7 +93,14 @@ export function createApp() {
     const claim = await readSessionClaim(c.env, raw, new Date());
     if (!claim) return;
     const fresh = await renewing(c.env, claim, new Date());
-    if (fresh) c.res.headers.append("set-cookie", sessionCookie(fresh));
+    if (!fresh) return;
+    // Only a session that still stands is renewed: a renewal must never revive
+    // one that a deletion or a revoked Discord grant has ended.
+    if (!(await sessionFrom(c.env, c.req.header("cookie"), new Date()))) return;
+    // Asset responses come straight from ASSETS.fetch, whose headers are
+    // immutable; a copy takes the cookie.
+    c.res = new Response(c.res.body, c.res);
+    c.res.headers.append("set-cookie", sessionCookie(fresh));
   });
 
   app.get("/healthz", (c) => c.json({ ok: true, environment: c.env.ENVIRONMENT }));
@@ -201,12 +210,22 @@ export function createApp() {
    * Nobody logs in to anything: Discord already knows who they are.
    */
   app.get("/console/login/discord", async (c) => {
-    const userId = await readLoginToken(c.env, c.req.query("t"), new Date());
-    if (!userId) {
-      return c.text("That sign-in link has run out. Ask for a fresh one with /console in Discord.", 400);
-    }
+    const token = c.req.query("t");
+    const userId = await readLoginToken(c.env, token, new Date());
+    if (!userId || !token) return c.html(loginLinkPage(undefined), 400);
+    const who = await getUser(c.env, userId);
+    return c.html(loginLinkPage({ token, name: who?.globalName ?? who?.username ?? "you" }));
+  });
+
+  app.post("/console/login/discord", async (c) => {
+    // Only from Kith's own page: another site posting a token of its choosing
+    // here would sign the visitor in as somebody else.
+    if (c.req.header("origin") !== new URL(c.req.url).origin) return c.text("Forbidden", 403);
+    const form = await c.req.parseBody();
+    const userId = await readLoginToken(c.env, typeof form.t === "string" ? form.t : undefined, new Date());
+    if (!userId) return c.html(loginLinkPage(undefined), 400);
     c.header("set-cookie", sessionCookie(await issueSession(c.env, userId, new Date(), "discord")));
-    return c.redirect(safeNext(c.req.query("next")) ?? "/", 302);
+    return c.redirect("/", 303);
   });
 
   app.get("/console/callback", async (c) => {
