@@ -60,8 +60,9 @@ export async function deleteUserData(env: Env, discordId: string): Promise<Delet
     .returning({ id: schema.suggestions.id });
 
   // Interested-by-username claims: theirs if they confirmed them, or if they
-  // carry their username. Unconfirmed ones under that name go too, since a
-  // name is all they are.
+  // carry the username they have now. Unconfirmed ones under that name go
+  // too, since a name is all they are. (One left under a name they've since
+  // changed can't be told from anybody else's.)
   const user = await d.select({ username: schema.users.username }).from(schema.users).where(eq(schema.users.discordId, discordId)).get();
   const claims = await d
     .delete(schema.interestClaims)

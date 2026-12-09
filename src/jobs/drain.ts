@@ -37,7 +37,7 @@ import { postDayNoticeOnce, promotedNotice } from "../game-days/notice.ts";
 import { loadProjectionTarget } from "../projection/target.ts";
 import { dmOnce, runnerOf } from "../discord/admin-dm.ts";
 import { ASK_JOB, CHECK_JOB, WATCH_JOB, atTheDoor, postAsk, watchForJoin } from "../hub/server-door.ts";
-import { TELL_JOB, tellAboutClaim } from "../hub/interest-claims.ts";
+import { CONFIRM_JOB, TELL_JOB, confirmClaimsNow, tellAboutClaim } from "../hub/interest-claims.ts";
 import { ROLE_JOB, giveGameRole } from "../hub/game-role.ts";
 import { STOP_SIGN_JOB, SUGGESTION_JOB, notifySuggestion, retryStopSign } from "../hub/safety.ts";
 
@@ -557,6 +557,14 @@ async function runJob(job: typeof schema.jobs.$inferSelect, env: Env): Promise<v
       const { claimId } = job.payload as { claimId?: string };
       if (!claimId) throw new Error(`${TELL_JOB} job ${job.id} has no claimId`);
       await tellAboutClaim(env, claimId);
+      return;
+    }
+
+    /** Somebody signed in whose username has typed-name claims waiting. */
+    case CONFIRM_JOB: {
+      const { userId } = job.payload as { userId?: string };
+      if (!userId) throw new Error(`${CONFIRM_JOB} job ${job.id} has no userId`);
+      await confirmClaimsNow(env, userId);
       return;
     }
 

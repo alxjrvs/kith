@@ -12,23 +12,30 @@ import { rearm } from "../jobs/arm.ts";
 import type { InteractionUser } from "../discord/types.ts";
 import { atTheDoor, checkLater, isProvisional } from "./server-door.ts";
 import { roleJob } from "./game-role.ts";
+import { listingFor } from "./listings.ts";
+import { ANONYMOUS } from "./visibility.ts";
 
 /**
  * "I'm interested" from somebody who fell off Discord sign-in, by typed
  * username (Jrvs, 2026-12-09). Sign-in is always tried first; this is the
  * fallback. A claim is not an identity: it holds no seat and gives no role
- * until Discord vouches for the name, which is one of two moments:
+ * until Discord vouches for the name, which is when somebody signs in to Kith
+ * with that username (`confirmClaimsFor`). Then it becomes an ordinary
+ * Interested signup for that Discord id, through the same door every signup
+ * goes through.
  *
- * - somebody signs in to Kith with that username (`confirmClaimsFor`), or
- * - Kith finds exactly that username in the Kith server when the claim lands.
- *
- * Either way it becomes an ordinary Interested signup for that Discord id,
- * through the same door every signup goes through.
+ * Finding that username in the Kith server is *not* a confirmation, only a
+ * hint for the GM: anybody can type a member's name, and a typed name that
+ * signed a member up and gave them a role would be an identity system of its
+ * own. (Discord is the only one.)
  */
 export type ClaimTarget = "campaign_forming" | "game_day";
 export const TELL_JOB = "interest.tell";
-/** No single listing collects more unconfirmed names than this. */
-const MAX_UNCONFIRMED = 50;
+export const CONFIRM_JOB = "interest.confirm";
+/** No single listing collects more typed names than this. */
+const MAX_PER_LISTING = 50;
+/** Nor Kith more than this in an hour, across every listing: each one DMs a GM. */
+const MAX_PER_HOUR = 30;
 
 /**
  * A Discord username as people type it, or undefined. New-style usernames are
@@ -42,7 +49,7 @@ export function normaliseUsername(raw: unknown): string | undefined {
   return name;
 }
 
-export type ClaimOutcome = "noted" | "already" | "full";
+export type ClaimOutcome = "noted" | "already" | "full" | "busy";
 
 export async function addClaim(
   env: Env,
@@ -51,20 +58,23 @@ export async function addClaim(
   username: string,
 ): Promise<ClaimOutcome> {
   const d = db(env);
-  const waiting = await d
+  const onListing = await d
     .select({ n: sql<number>`count(*)` })
     .from(schema.interestClaims)
-    .where(
-      and(
-        eq(schema.interestClaims.targetType, targetType),
-        eq(schema.interestClaims.targetId, targetId),
-        isNull(schema.interestClaims.confirmedBy),
-      ),
-    )
+    .where(and(eq(schema.interestClaims.targetType, targetType), eq(schema.interestClaims.targetId, targetId)))
     .get();
-  if ((waiting?.n ?? 0) >= MAX_UNCONFIRMED) {
-    console.warn("interest: claim refused, listing full of unconfirmed names", targetType, targetId);
+  if ((onListing?.n ?? 0) >= MAX_PER_LISTING) {
+    console.warn("interest: claim refused, listing full of typed names", targetType, targetId);
     return "full";
+  }
+  const lastHour = await d
+    .select({ n: sql<number>`count(*)` })
+    .from(schema.interestClaims)
+    .where(sql`${schema.interestClaims.createdAt} > unixepoch() - 3600`)
+    .get();
+  if ((lastHour?.n ?? 0) >= MAX_PER_HOUR) {
+    console.warn("interest: claim refused, too many typed names this hour");
+    return "busy";
   }
   const id = crypto.randomUUID();
   const inserted = await d
@@ -78,53 +88,101 @@ export async function addClaim(
   return "noted";
 }
 
+type Claim = typeof schema.interestClaims.$inferSelect;
+
+/** Whether the claim's game still takes signups, read as anybody would see it. */
+async function stillOpen(env: Env, claim: Claim): Promise<boolean> {
+  const kind = claim.targetType === "campaign_forming" ? "campaign" : "game-day";
+  return (await listingFor(env, kind, claim.targetId, ANONYMOUS))?.open ?? false;
+}
+
+export type ConfirmOutcome = "confirmed" | "closed" | "turned-away" | "not-signed-up";
+
 /**
- * Make a claim a real Interested signup for `actor`. The door (server-door.ts)
- * lets them in and shows their invite if they're not in the server yet.
+ * Make a claim a real Interested signup for `actor`, the way the site's own
+ * button would: the game must still be taking signups, the door must not have
+ * said no, and only a signup that lands confirms the claim. Otherwise the
+ * claim stays as it was.
  */
-async function confirm(env: Env, claim: typeof schema.interestClaims.$inferSelect, actor: InteractionUser): Promise<void> {
+async function confirm(env: Env, claim: Claim, actor: InteractionUser): Promise<ConfirmOutcome> {
+  if (!(await stillOpen(env, claim))) return "closed";
   await rememberUser(env, actor);
   try {
-    await atTheDoor(env, actor.id);
+    if ((await atTheDoor(env, actor.id)) === "declined") return "turned-away";
   } catch (error) {
     console.warn("interest: membership check failed; checking again later", actor.id, error);
     await checkLater(env, actor.id);
   }
   if (claim.targetType === "campaign_forming") {
     const outcome = await joinForming(env, claim.targetId, actor.id, "interested");
+    if (outcome !== "interested" && outcome !== "unchanged") return "not-signed-up";
     if (outcome === "interested" && !(await isProvisional(env, actor.id))) {
       await rearm(db(env), [roleJob(actor.id, claim.targetId)]);
     }
-    console.log("interest: claim confirmed", claim.id, outcome);
   } else {
     const lock = env.SESSION_LOCK.get(env.SESSION_LOCK.idFromName(claim.targetId));
     await lock.takeSeat({ gameDayId: claim.targetId, actor, prefer: "interested" });
-    console.log("interest: claim confirmed", claim.id, "game-day");
+    const held = await db(env)
+      .select({ state: schema.signups.state })
+      .from(schema.signups)
+      .where(
+        and(
+          eq(schema.signups.targetType, "game_day"),
+          eq(schema.signups.targetId, claim.targetId),
+          eq(schema.signups.userId, actor.id),
+        ),
+      )
+      .get();
+    if (!held || held.state === "out") return "not-signed-up";
   }
   await db(env)
     .update(schema.interestClaims)
     .set({ confirmedBy: actor.id, confirmedAt: Math.floor(Date.now() / 1000) })
     .where(eq(schema.interestClaims.id, claim.id));
+  return "confirmed";
 }
 
-/** Somebody just signed in: any names they left while signed out are theirs now. */
-export async function confirmClaimsFor(env: Env, user: InteractionUser): Promise<number> {
+/**
+ * Somebody just signed in: any names they left while signed out are theirs
+ * now. Armed as a job, so the sign-in itself never waits on Discord.
+ */
+export async function confirmClaimsFor(env: Env, user: InteractionUser): Promise<boolean> {
   const username = normaliseUsername(user.username);
-  if (!username) return 0;
+  if (!username) return false;
+  const waiting = await db(env)
+    .select({ id: schema.interestClaims.id })
+    .from(schema.interestClaims)
+    .where(and(eq(schema.interestClaims.username, username), isNull(schema.interestClaims.confirmedBy)))
+    .get();
+  if (!waiting) return false;
+  await rearm(db(env), [
+    { id: `${CONFIRM_JOB}:${user.id}`, kind: CONFIRM_JOB, payload: { userId: user.id }, runAt: Math.floor(Date.now() / 1000) },
+  ]);
+  return true;
+}
+
+/** The job: confirm every waiting claim under the signed-in person's username. */
+export async function confirmClaimsNow(env: Env, userId: string): Promise<number> {
+  const user = await db(env).select().from(schema.users).where(eq(schema.users.discordId, userId)).get();
+  const username = normaliseUsername(user?.username);
+  if (!user || !username) return 0;
+  const actor: InteractionUser = { id: userId, username: user.username!, global_name: user.globalName, avatar: user.avatar };
   const claims = await db(env)
     .select()
     .from(schema.interestClaims)
     .where(and(eq(schema.interestClaims.username, username), isNull(schema.interestClaims.confirmedBy)))
     .all();
+  let confirmed = 0;
   for (const claim of claims) {
     try {
-      await confirm(env, claim, user);
+      const outcome = await confirm(env, claim, actor);
+      console.log("interest: confirm on sign-in", claim.id, outcome);
+      if (outcome === "confirmed") confirmed++;
     } catch (error) {
-      // A table that stopped taking signups, say. The claim stays, unconfirmed.
       console.warn("interest: could not confirm claim on sign-in", claim.id, error);
     }
   }
-  return claims.length;
+  return confirmed;
 }
 
 /** Exactly that username, in the Kith server, if Discord will say. */
@@ -164,23 +222,18 @@ async function targetName(env: Env, targetType: ClaimTarget, targetId: string): 
  */
 export async function tellAboutClaim(env: Env, claimId: string): Promise<void> {
   const claim = await db(env).select().from(schema.interestClaims).where(eq(schema.interestClaims.id, claimId)).get();
-  if (!claim) return;
-
-  let confirmedNow = false;
-  if (!claim.confirmedBy) {
-    const member = await memberNamed(env, claim.username);
-    if (member) {
-      await confirm(env, claim, member);
-      confirmedNow = true;
-    }
-  }
+  // Signed in already, as that name: they're an ordinary signup, nothing to flag.
+  if (!claim || claim.confirmedBy) return;
 
   const name = escapeMarkdown(await targetName(env, claim.targetType, claim.targetId));
   const handle = `@${escapeMarkdown(claim.username)}`;
-  const content =
-    confirmedNow || claim.confirmedBy
-      ? `**${handle}** is Interested in **${name}**. They didn't finish signing in, but they typed their Discord username and they're in the Kith server under it, so they're signed up as Interested and have the game's role.`
-      : `Someone says they're **${handle}** on Discord and is Interested in **${name}**. They didn't finish signing in, so it isn't confirmed: no seat, no role. It becomes a real Interested signup when ${handle} signs in to Kith.`;
+  const member = await memberNamed(env, claim.username);
+  const lines = [
+    `Someone says they're **${handle}** on Discord and is Interested in **${name}**. They didn't finish signing in, so it isn't confirmed: no seat, no role.`,
+    member
+      ? `There is a ${handle} in the Kith server. If that's them, it becomes a real Interested signup when they sign in to Kith.`
+      : `Nobody in the Kith server goes by ${handle}. It becomes a real Interested signup if ${handle} signs in to Kith.`,
+  ];
 
   const runner = await runnerOf(env, claim.targetType === "campaign_forming" ? { campaignId: claim.targetId } : { gameDayId: claim.targetId });
   const recipients = new Set([runner, await adminUser(env)].filter((id): id is string => Boolean(id)));
@@ -190,7 +243,7 @@ export async function tellAboutClaim(env: Env, claimId: string): Promise<void> {
       to,
       targetId: `interest-claim:${claimId}`,
       label: `tell:${to}`,
-      payload: { content, components: [], allowed_mentions: { parse: [], roles: [] } },
+      payload: { content: lines.join("\n\n"), components: [], allowed_mentions: { parse: [], roles: [] } },
     });
     console.log("interest: told", claimId, to, sent.outcome);
   }

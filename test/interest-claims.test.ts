@@ -5,7 +5,14 @@ import { db, schema } from "../src/db/index.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { createApp } from "../src/http/app.ts";
 import { STATE_COOKIE } from "../src/console/cookies.ts";
-import { TELL_JOB, confirmClaimsFor, normaliseUsername, tellAboutClaim } from "../src/hub/interest-claims.ts";
+import {
+  CONFIRM_JOB,
+  TELL_JOB,
+  confirmClaimsFor,
+  confirmClaimsNow,
+  normaliseUsername,
+  tellAboutClaim,
+} from "../src/hub/interest-claims.ts";
 import { deleteUserData } from "../src/privacy/delete.ts";
 import { fakeDiscord } from "./discord.ts";
 
@@ -179,15 +186,25 @@ describe("leaving a username", () => {
     expect(await db(env).select().from(schema.signups).all()).toEqual([]);
   });
 
-  it("confirms it at once for somebody already in the server under that name", async () => {
+  it("only hints at a member with that name, and never signs them up on a typed name", async () => {
     members = [{ id: "3001", username: "Newcomer_42" }, { id: "3002", username: "newcomer_420" }];
     await claim("/api/hub/campaigns/colossus/interest", "newcomer_42");
     const [c] = await claims();
     await tellAboutClaim(env, c!.id);
-    expect((await signupOf("campaign_forming", "colossus", "3001"))?.state).toBe("interested");
-    expect(await signupOf("campaign_forming", "colossus", "3002")).toBeUndefined();
-    expect((await claims())[0]).toMatchObject({ confirmedBy: "3001" });
-    expect(dms[0]!.content).toContain("signed up as Interested");
+    expect(await db(env).select().from(schema.signups).all()).toEqual([]);
+    expect((await claims())[0]).toMatchObject({ confirmedBy: null });
+    expect(dms[0]!.content).toContain("There is a @newcomer\\_42 in the Kith server");
+  });
+
+  it("caps typed names per hour across Kith", async () => {
+    for (let i = 0; i < 30; i++) {
+      await env.DB.prepare(
+        "INSERT INTO interest_claims (id, target_type, target_id, username) VALUES (?, 'campaign_forming', 'elsewhere', ?)",
+      )
+        .bind(`x${i}`, `name${i}`)
+        .run();
+    }
+    expect((await claim("/api/hub/campaigns/colossus/interest", "newcomer_42")).status).toBe(429);
   });
 
   it("stays unconfirmed when Discord won't search members", async () => {
@@ -211,6 +228,10 @@ describe("signing in later", () => {
       testEnv(),
     );
     expect(res.status).toBe(302);
+    // The sign-in doesn't wait: a job does the confirming.
+    expect(await signupOf("campaign_forming", "colossus", "3001")).toBeUndefined();
+    expect((await db(env).select().from(schema.jobs).where(eq(schema.jobs.kind, CONFIRM_JOB)).all())).toHaveLength(1);
+    expect(await confirmClaimsNow(env, "3001")).toBe(1);
     expect((await signupOf("campaign_forming", "colossus", "3001"))?.state).toBe("interested");
     expect((await claims())[0]).toMatchObject({ confirmedBy: "3001" });
     const request = await db(env).select().from(schema.serverRequests).where(eq(schema.serverRequests.userId, "3001")).get();
@@ -219,7 +240,24 @@ describe("signing in later", () => {
 
   it("only for that exact username", async () => {
     await claim("/api/hub/campaigns/colossus/interest", "newcomer_4");
-    expect(await confirmClaimsFor(env, { id: "3001", username: "newcomer_42", global_name: null })).toBe(0);
+    expect(await confirmClaimsFor(env, { id: "3001", username: "newcomer_42", global_name: null })).toBe(false);
+  });
+
+  it("leaves the claim alone when the game has stopped taking signups", async () => {
+    await claim("/api/hub/campaigns/colossus/interest", "newcomer_42");
+    await db(env).insert(schema.users).values({ discordId: "3001", username: "newcomer_42", feedToken: "t-3001" });
+    await db(env).update(schema.campaigns).set({ state: "RUNNING" }).where(eq(schema.campaigns.id, "colossus"));
+    expect(await confirmClaimsNow(env, "3001")).toBe(0);
+    expect((await claims())[0]).toMatchObject({ confirmedBy: null });
+    expect(await db(env).select().from(schema.serverRequests).all()).toEqual([]);
+  });
+
+  it("doesn't sign up somebody who was turned away", async () => {
+    await claim("/api/hub/campaigns/colossus/interest", "newcomer_42");
+    await db(env).insert(schema.users).values({ discordId: "3001", username: "newcomer_42", feedToken: "t-3001" });
+    await db(env).insert(schema.serverRequests).values({ userId: "3001", state: "declined" });
+    expect(await confirmClaimsNow(env, "3001")).toBe(0);
+    expect(await signupOf("campaign_forming", "colossus", "3001")).toBeUndefined();
   });
 
   it("is forgotten with the rest of their data", async () => {

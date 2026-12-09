@@ -42,11 +42,12 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   // after leaving for sign-in (the Back button restores the page as it was,
   // so pageshow looks again).
   const [fellOff, setFellOff] = useState(() => cancelled || leftForSignIn(listing));
+  const { kind, id } = listing;
   useEffect(() => {
-    const look = () => setFellOff((was) => was || leftForSignIn(listing));
+    const look = () => setFellOff(cancelled || leftForSignIn({ kind, id }));
     window.addEventListener("pageshow", look);
     return () => window.removeEventListener("pageshow", look);
-  }, [listing]);
+  }, [kind, id, cancelled]);
   useEffect(() => {
     if (me?.signedIn) forgetLeftForSignIn();
   }, [me?.signedIn]);

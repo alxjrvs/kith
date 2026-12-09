@@ -204,7 +204,9 @@ export function hubRoutes() {
       return c.json({ error: "That doesn't look like a Discord username. It's the name under your display name, like jarvis_42." }, 400);
     }
     const outcome = await addClaim(c.env, kind === "campaign" ? "campaign_forming" : "game_day", id, username);
-    if (outcome === "full") return c.json({ error: "Too many people are waiting on this one. Sign in with Discord instead." }, 429);
+    if (outcome === "full" || outcome === "busy") {
+      return c.json({ error: "Kith can't take a name for this right now. Sign in with Discord instead." }, 429);
+    }
     return c.json({ ok: true, username });
   });
 
