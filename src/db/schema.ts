@@ -696,6 +696,24 @@ export const funnelEvents = sqliteTable(
 );
 
 /**
+ * A sign-in that finished in a different browser from the one it started in.
+ * Discord's app often returns people to their default browser, not the
+ * installed game app (iPhone home-screen apps keep their own cookies). That
+ * browser is shown a six-digit code to type back where they started; this row
+ * is what the code is checked against. Ten minutes, five tries.
+ */
+export const loginHandoffs = sqliteTable("login_handoffs", {
+  /** The nonce from the OAuth state, which the starting browser holds in its cookie. */
+  nonce: text("nonce").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.discordId, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  tries: integer("tries").notNull().default(0),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+/**
  * How many times each public page was opened, per day, signed in or not.
  * Jrvs, 2026-12-09: "how many visits". A count and nothing else: no cookie,
  * no IP, no person, so it can't follow anybody. Counted only for pages the
