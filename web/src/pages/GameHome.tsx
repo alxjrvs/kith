@@ -19,6 +19,7 @@ import { signInHref } from "../signin.ts";
 import { useGameApp } from "../pwa.ts";
 import { StopSign, SuggestionBox } from "../components/Safety.tsx";
 import { PastSessions } from "../components/PastSessions.tsx";
+import { GetJarvis } from "../components/GetJarvis.tsx";
 
 const STATE_EYEBROW: Record<string, string> = {
   FORMING: "New campaign",
@@ -46,6 +47,7 @@ export function GameHome() {
           <p className="muted">
             {home.error.message} {signedIn ? <Link to="/games">See every game</Link> : <Link to="/">Back to the front page</Link>}
           </p>
+          <GetJarvis />
         </main>
       </>
     );
@@ -128,6 +130,7 @@ export function PublicDay({ id }: { id: string }) {
           {query.error.message} If it is a table you are on, <a href={signInHref()}>sign in with Discord</a>.{" "}
           <Link to="/">Back to the front page</Link>
         </p>
+        <GetJarvis />
       </main>
     );
   }

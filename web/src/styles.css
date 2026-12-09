@@ -533,3 +533,7 @@ body:has(.stop-sign) main.page { padding-bottom: 96px; }
 .error-text { color: var(--out); margin: 0; }
 /* With the fallback showing, the pitch steps aside so a no-scroll slide still fits. */
 .show-slide-words:has(.interest-by-name) .show-pitch { display: none; }
+
+/* "Something broken? Text … to get Jarvis" on every error (GetJarvis.tsx). */
+.get-jarvis { margin: 8px 0 0; font-size: 14px; }
+.notice.error > p { margin: 0; }

@@ -4,6 +4,7 @@ import { useAgenda, useMe, type AgendaRow as Row } from "../api.ts";
 import { AgendaRow } from "../components/AgendaRow.tsx";
 import { asOf, inDays } from "../format.ts";
 import { signInHref } from "../signin.ts";
+import { GetJarvis } from "../components/GetJarvis.tsx";
 
 export function Agenda() {
   const me = useMe().data;
@@ -46,7 +47,12 @@ export function Agenda() {
 
       <div className="split">
         <div className="main">
-          {agenda.isError ? <p className="notice error">{agenda.error.message}</p> : null}
+          {agenda.isError ? (
+            <div className="notice error">
+              <p>{agenda.error.message}</p>
+              <GetJarvis />
+            </div>
+          ) : null}
           {agenda.isSuccess && rows.length === 0 ? (
             <p className="empty">
               {effective === "mine" ? "Nothing on your tables in the next six weeks." : "Nothing public in the next six weeks."}{" "}

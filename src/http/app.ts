@@ -23,7 +23,7 @@ import {
 } from "../console/cookies.ts";
 import { authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oauth.ts";
 import { sessionFrom } from "../console/session.ts";
-import { loginLinkPage } from "../console/login-link-page.ts";
+import { errorPage, loginLinkPage } from "../console/login-link-page.ts";
 import { getUser } from "../db/users.ts";
 import { confirmClaimsFor } from "../hub/interest-claims.ts";
 import { funnelView, track } from "../obs/funnel.ts";
@@ -276,7 +276,7 @@ export function createApp() {
 
     if (!code || !returned || !expected || returned !== expected) {
       c.header("set-cookie", clear(STATE_COOKIE));
-      return c.text("That sign-in did not check out. Try again from the front page.", 400);
+      return c.html(errorPage("That sign-in didn't check out", "It may have taken too long. Try signing in again."), 400);
     }
 
     const origin = new URL(c.req.url).origin;
@@ -304,7 +304,7 @@ export function createApp() {
       console.error("console login failed", error);
       await track(c.env, "signin.failed", { detail: String(error).slice(0, 200) });
       c.header("set-cookie", clear(STATE_COOKIE));
-      return c.text("Discord would not complete that sign-in. Try again from the front page.", 502);
+      return c.html(errorPage("Discord didn't finish that sign-in", "Try signing in again in a moment."), 502);
     }
   });
 
