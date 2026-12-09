@@ -10,6 +10,7 @@ import {
   signUpThroughSignIn,
 } from "../signin.ts";
 import { InterestByName } from "./InterestByName.tsx";
+import { GetJarvis } from "./GetJarvis.tsx";
 
 const MINE: Record<NonNullable<Listing["mine"]>, string> = {
   in: "You're in",
@@ -85,7 +86,12 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
     );
   }
 
-  const error = signup.error ? <p className="notice error">{signup.error.message}</p> : null;
+  const error = signup.error ? (
+    <div className="notice error">
+      <p>{signup.error.message}</p>
+      <GetJarvis />
+    </div>
+  ) : null;
   const invite = me.server === "approved" && me.invite ? (
     <a className={`btn primary${size}`} href={me.invite} target="_blank" rel="noopener">
       Join the Kith Discord server

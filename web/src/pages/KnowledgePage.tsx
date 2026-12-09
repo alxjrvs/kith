@@ -5,6 +5,7 @@ import { Markdown } from "../markdown.tsx";
 import { ToTable } from "../components/To.tsx";
 import { CMS_ADMIN } from "../components/EditInCms.tsx";
 import { useGameApp } from "../pwa.ts";
+import { GetJarvis } from "../components/GetJarvis.tsx";
 
 /** A campaign's page, under its game's home base. */
 export function GameKnowledgePage() {
@@ -74,6 +75,7 @@ function KnowledgePage({ kind, id, slug, title }: { kind: string; id: string; sl
         {back}
         <h1>Nothing here</h1>
         <p className="muted">{page.error.message}</p>
+        <GetJarvis />
       </main>
     );
   }

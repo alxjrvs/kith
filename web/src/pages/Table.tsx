@@ -6,6 +6,7 @@ import { SignupButtons } from "../components/SignupButtons.tsx";
 import { cadence } from "../format.ts";
 import { ToPage } from "../components/To.tsx";
 import { ListingEditor } from "../components/ListingEditor.tsx";
+import { GetJarvis } from "../components/GetJarvis.tsx";
 
 export const VIS_LABEL: Record<Visibility, string> = { public: "Anyone", members: "The people on it", organisers: "Organisers only" };
 
@@ -28,6 +29,7 @@ function DayTable({ kind, id }: { kind: string; id: string }) {
       <main className="page">
         <h1>Nothing here</h1>
         <p className="muted">{table.error.message}</p>
+        <GetJarvis />
       </main>
     );
   }

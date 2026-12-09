@@ -10,6 +10,17 @@
  * Plain HTML from the Worker rather than an SPA route: it has one job, and it
  * must work before the site's own script knows who anybody is.
  */
+/** "Something broken?" on every error page the Worker draws (Jrvs, 2026-12-09). */
+export const GET_JARVIS =
+  '<p class="muted">Something broken? Text <a href="sms:+17814757398">781-475-7398</a> to get Jarvis.</p>';
+
+/** A plain page for something that went wrong on the way in, with who to text. */
+export function errorPage(title: string, words: string): string {
+  return shell(`<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(words)} <a href="/">Back to the front page</a></p>
+${GET_JARVIS}`);
+}
+
 export function loginLinkPage(
   link: { token: string; name: string; next?: string | undefined } | undefined,
 ): string {
@@ -23,8 +34,12 @@ export function loginLinkPage(
 </form>
 <p class="muted">Not you? Close this page.</p>`
     : `<h1>That sign-in link has run out</h1>
-<p>Type <strong>/console</strong> in the Kith Discord server for a fresh one, or <a href="/">sign in from the front page</a>.</p>`;
+<p>Type <strong>/console</strong> in the Kith Discord server for a fresh one, or <a href="/">sign in from the front page</a>.</p>
+${GET_JARVIS}`;
+  return shell(body);
+}
 
+function shell(body: string): string {
   return `<!doctype html>
 <html lang="en">
 <head>

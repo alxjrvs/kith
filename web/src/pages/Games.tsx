@@ -6,6 +6,7 @@ import { CatalogEditor } from "../components/CatalogEditor.tsx";
 import { inDays, leadLine, stamp } from "../format.ts";
 import { signInHref } from "../signin.ts";
 import { SeatSquares } from "../components/Squares.tsx";
+import { GetJarvis } from "../components/GetJarvis.tsx";
 
 const STATE_LABEL: Record<string, string> = {
   FORMING: "Forming",
@@ -44,7 +45,12 @@ export function Games() {
           <p className="muted">Every table we run. Each one has a home base with who plays whom and when it meets next.</p>
         )}
       </div>
-      {homes.isError ? <p className="notice error">{homes.error.message}</p> : null}
+      {homes.isError ? (
+        <div className="notice error">
+          <p>{homes.error.message}</p>
+          <GetJarvis />
+        </div>
+      ) : null}
       {homes.isSuccess && all.length === 0 ? (
         <p className="empty">
           No games you can see yet.{" "}

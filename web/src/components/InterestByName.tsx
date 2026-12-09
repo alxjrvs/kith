@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useInterestClaim, type Listing } from "../api.ts";
+import { GetJarvis } from "./GetJarvis.tsx";
 
 /**
  * The fallback for somebody who fell off Discord sign-in: leave your Discord
@@ -47,7 +48,12 @@ export function InterestByName({ listing }: { listing: Pick<Listing, "kind" | "i
           Mark me
         </button>
       </div>
-      {claim.error ? <p className="error-text">{claim.error.message}</p> : null}
+      {claim.error ? (
+        <>
+          <p className="error-text">{claim.error.message}</p>
+          <GetJarvis />
+        </>
+      ) : null}
     </form>
   );
 }

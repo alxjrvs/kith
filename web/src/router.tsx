@@ -11,7 +11,7 @@ import { Landing } from "./pages/Landing.tsx";
 import { useMe } from "./api.ts";
 import { Table } from "./pages/Table.tsx";
 import { GameKnowledgePage, TableKnowledgePage } from "./pages/KnowledgePage.tsx";
-import { NotFound } from "./pages/NotFound.tsx";
+import { Broken, NotFound } from "./pages/NotFound.tsx";
 import { Rules } from "./pages/Rules.tsx";
 
 /**
@@ -44,7 +44,7 @@ function PublicOnly() {
   return <Navigate to="/" replace />;
 }
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound, errorComponent: Broken });
 const shell = createRoute({ getParentRoute: () => rootRoute, id: "shell", component: Shell });
 
 /**
