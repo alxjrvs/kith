@@ -15,6 +15,7 @@ import {
   isUnknownMember,
   openDm,
   postMessage,
+  revokeInvite,
 } from "../discord/rest.ts";
 import { gmOf } from "../campaigns/roster.ts";
 import { adminUser } from "../discord/admin-dm.ts";
@@ -78,10 +79,17 @@ export async function inServer(env: Env, userId: string): Promise<boolean> {
 export async function atTheDoor(env: Env, userId: string): Promise<Standing> {
   const request = await requestOf(env, userId);
   if (await inServer(env, userId)) {
-    if (request && request.joinedAt === null) await markJoined(env, request);
+    // In the server is in, however they got there. A "Not this time" stands as
+    // the record of what was decided, so it isn't turned into a let-in here.
+    if (request && request.joinedAt === null && request.state !== "declined") await markJoined(env, request);
     return "member";
   }
-  if (request && request.state !== "pending") return request.state;
+  if (request && request.state !== "pending") {
+    // Let in by Kith and not arrived yet: each new signup may have a new GM to
+    // tell. postAsk tells each decider once, so arming again is safe.
+    if (request.state === "approved" && request.decidedBy === null) await armAsk(env, userId);
+    return request.state;
+  }
 
   if (!request) await db(env).insert(schema.serverRequests).values({ userId }).onConflictDoNothing();
 
@@ -98,12 +106,14 @@ export async function atTheDoor(env: Env, userId: string): Promise<Standing> {
   // Armed on every signup until the post is out: the job skips anybody with
   // nothing signed up, so the signup that does land is the one that posts it.
   // Let in, it tells whoever runs the game; still waiting, it asks them.
-  if (!request?.discordMessageId) {
-    await rearm(db(env), [
-      { id: `${ASK_JOB}:${userId}`, kind: ASK_JOB, payload: { userId }, runAt: Math.floor(Date.now() / 1000) },
-    ]);
-  }
+  if (standing === "approved" || !request?.discordMessageId) await armAsk(env, userId);
   return standing;
+}
+
+function armAsk(env: Env, userId: string) {
+  return rearm(db(env), [
+    { id: `${ASK_JOB}:${userId}`, kind: ASK_JOB, payload: { userId }, runAt: Math.floor(Date.now() / 1000) },
+  ]);
 }
 
 /**
@@ -263,6 +273,22 @@ export async function turnAway(env: Env, userId: string, deciderId: string): Pro
   const kept = await giveBackPlaces(env, userId);
   if (request.state === "declined") return { outcome: "turned-away", kept };
 
+  // Let in already (by Kith, as they signed up): the invite they were shown
+  // must stop working, or "Not this time" would mean nothing.
+  if (request.inviteCode && (request.inviteExpiresAt ?? 0) > Math.floor(Date.now() / 1000)) {
+    const code = request.inviteCode;
+    try {
+      await throughGovernor(env, await requireGuildId(env), () => revokeInvite(env, code));
+      console.log("door: revoked invite on turn-away", userId);
+    } catch (error) {
+      console.warn(
+        "door: could not revoke the invite of somebody turned away; give the bot Manage Server, or revoke it in Discord",
+        userId,
+        error,
+      );
+    }
+  }
+
   const d = db(env);
   await d.batch([
     d
@@ -355,19 +381,8 @@ export async function serverStatusFor(env: Env, userId: string): Promise<ServerS
     // Discord being slow is no reason to hide the invite they already have.
     console.warn("server membership check failed", error);
   }
-  if (request.state === "pending") {
-    // Waiting since before the door opened: let them in now, as a signup would.
-    try {
-      const decision = await letIn(env, userId, null);
-      if (decision.outcome === "let-in" || decision.outcome === "unchanged") {
-        console.log("door: let in on visit", userId);
-        return { server: "approved", invite: decision.inviteUrl };
-      }
-    } catch (error) {
-      console.warn("door: could not let in on visit", userId, error);
-    }
-    return { server: "pending", invite: null };
-  }
+  // Waiting since before the door opened: their next signup click lets them in.
+  if (request.state === "pending") return { server: "pending", invite: null };
 
   const now = Math.floor(Date.now() / 1000);
   if (request.inviteCode && (request.inviteExpiresAt ?? 0) > now) {

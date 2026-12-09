@@ -694,14 +694,53 @@ describe("the open door", () => {
     expect((await signupOf("campaign_forming", "colossus", "2001"))?.state).toBe("out");
   });
 
-  it("lets in somebody who was waiting from before, when they next visit", async () => {
+  it("lets in somebody who was waiting from before on their next signup click, not on a visit", async () => {
     shutDoor = true;
     const cookie = await as("2001");
     await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "in" });
     expect((await requestOf("2001"))?.state).toBe("pending");
 
     shutDoor = false;
-    const me = (await (await call("GET", "/api/hub/me", cookie)).json()) as { server: string; invite: string | null };
-    expect(me).toMatchObject({ server: "approved", invite: "https://discord.gg/inv1" });
+    const me = (await (await call("GET", "/api/hub/me", cookie)).json()) as { server: string };
+    expect(me.server).toBe("pending");
+    expect(invites).toEqual([]);
+
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "in" });
+    expect((await requestOf("2001"))?.state).toBe("approved");
+  });
+
+  it("revokes the invite when the GM says Not this time, and a later join doesn't undo it", async () => {
+    const revoked: string[] = [];
+    const inner = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const m = url.match(/\/invites\/([^/]+)$/);
+      if (m && init?.method === "DELETE") {
+        revoked.push(m[1]!);
+        return new Response(null, { status: 204 });
+      }
+      return inner(input, init);
+    }) as typeof fetch;
+    const cookie = await as("2001");
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "in" });
+    await call("POST", "/api/door/2001/turn-away", await as("1003"), {});
+    expect(revoked).toEqual(["inv1"]);
+
+    outsiders.delete("2001");
+    await call("POST", "/api/hub/game-days/arcs-afternoon/seat", cookie, { action: "in" });
+    expect((await requestOf("2001"))?.state).toBe("declined");
+  });
+
+  it("tells a second game's GM when somebody Kith let in signs up for it too", async () => {
+    await db(env).update(schema.gameDays).set({ hostUserId: "1001" }).where(eq(schema.gameDays.id, "arcs-afternoon"));
+    const cookie = await as("2001");
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "in" });
+    await postAsk(env, "2001");
+    await env.DB.prepare("UPDATE jobs SET state = 'done' WHERE kind = ?").bind(ASK_JOB).run();
+    await call("POST", "/api/hub/game-days/arcs-afternoon/seat", cookie, { action: "in" });
+    const pending = await db(env).select().from(schema.jobs).where(eq(schema.jobs.kind, ASK_JOB)).all();
+    expect(pending.map((j) => j.state)).toEqual(["pending"]);
+    await postAsk(env, "2001");
+    expect(posted.map((p) => p.channel).sort()).toEqual(["dm-1001", "dm-1003"]);
   });
 });

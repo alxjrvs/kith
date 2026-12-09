@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMe, useSignup, type Listing } from "../api.ts";
 import { clearSignupParams, pendingSignup, signInCancelled, signUpThroughSignIn } from "../signin.ts";
 
@@ -25,9 +25,11 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   const size = big ? " big" : "";
   const full = listing.capacity !== null && listing.taken >= listing.capacity;
 
-  // Back from Discord with a signup riding along: make it, once.
+  // Back from Discord with a signup riding along for this listing: make it,
+  // once. Read from the address once, since it is cleared straight after.
+  const [intent] = useState(() => pendingSignup(listing));
+  const [cancelled] = useState(() => intent !== undefined && signInCancelled());
   const finished = useRef(false);
-  const intent = pendingSignup(listing);
   useEffect(() => {
     if (!intent || !me || finished.current) return;
     finished.current = true;
@@ -40,7 +42,7 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   if (!me?.signedIn) {
     return (
       <div className="stack" style={{ gap: 8 }}>
-        {signInCancelled() ? (
+        {cancelled ? (
           <p className="notice">You didn't finish signing in with Discord. Try again whenever you're ready.</p>
         ) : null}
         <div className="row">
