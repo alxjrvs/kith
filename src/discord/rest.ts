@@ -138,6 +138,23 @@ export function getGuildMember(env: BotAuth, guildId: string, userId: string) {
 }
 
 /**
+ * Members whose username or nickname starts with `query`. Used only to match a
+ * typed Discord username to somebody already in the server; the caller keeps
+ * exact username matches alone. Needs the Server Members intent, and a refusal
+ * just means "can't tell".
+ */
+export interface SearchedMember {
+  user: { id: string; username: string; global_name?: string | null; avatar?: string | null };
+}
+
+export function searchGuildMembers(env: BotAuth, guildId: string, query: string) {
+  return discordFetch<SearchedMember[]>(
+    env,
+    `/guilds/${guildId}/members/search?query=${encodeURIComponent(query)}&limit=10`,
+  );
+}
+
+/**
  * Give somebody a role, with the bot token. Discord treats this as idempotent:
  * a member who already holds it is answered the same. Needs Manage Roles, and
  * the bot's own role above the one it gives.

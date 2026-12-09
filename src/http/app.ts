@@ -25,6 +25,7 @@ import { authorizeUrl, exchangeCode, identify, storeTokens } from "../console/oa
 import { sessionFrom } from "../console/session.ts";
 import { loginLinkPage } from "../console/login-link-page.ts";
 import { getUser } from "../db/users.ts";
+import { confirmClaimsFor } from "../hub/interest-claims.ts";
 import { deleteUserData, describeReceipt } from "../privacy/delete.ts";
 import { feedFor, gameFeedFor, icsResponse } from "../ics/feed.ts";
 import { feedsPanel, rotateFeedToken } from "../ics/feeds-panel.ts";
@@ -234,6 +235,20 @@ export function createApp() {
     const userId = await readLoginToken(c.env, typeof form.t === "string" ? form.t : undefined, new Date());
     if (!userId) return c.html(loginLinkPage(undefined), 400);
     c.header("set-cookie", sessionCookie(await issueSession(c.env, userId, new Date(), "discord")));
+    console.log("sign-in: from a Discord link", userId);
+    const who = await getUser(c.env, userId);
+    if (who?.username) {
+      try {
+        await confirmClaimsFor(c.env, {
+          id: userId,
+          username: who.username,
+          global_name: who.globalName,
+          avatar: who.avatar,
+        });
+      } catch (error) {
+        console.warn("sign-in: could not confirm interest claims", userId, error);
+      }
+    }
     return c.redirect(safeNext(typeof form.next === "string" ? form.next : undefined) ?? "/", 303);
   });
 
@@ -266,6 +281,14 @@ export function createApp() {
       const pair = await exchangeCode(c.env, origin, code);
       const user = await identify(pair.accessToken);
       await storeTokens(c.env, user, pair);
+      console.log("sign-in: finished on Discord", user.id);
+      // Names they left while signed out (an Interested by typed username)
+      // are theirs now. Never in the way of the sign-in itself.
+      try {
+        await confirmClaimsFor(c.env, user);
+      } catch (error) {
+        console.warn("sign-in: could not confirm interest claims", user.id, error);
+      }
 
       c.header("set-cookie", clear(STATE_COOKIE));
       c.header("set-cookie", sessionCookie(await issueSession(c.env, user.id, new Date())), {

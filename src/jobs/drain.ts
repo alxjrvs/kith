@@ -37,6 +37,7 @@ import { postDayNoticeOnce, promotedNotice } from "../game-days/notice.ts";
 import { loadProjectionTarget } from "../projection/target.ts";
 import { dmOnce, runnerOf } from "../discord/admin-dm.ts";
 import { ASK_JOB, CHECK_JOB, WATCH_JOB, atTheDoor, postAsk, watchForJoin } from "../hub/server-door.ts";
+import { TELL_JOB, tellAboutClaim } from "../hub/interest-claims.ts";
 import { ROLE_JOB, giveGameRole } from "../hub/game-role.ts";
 import { STOP_SIGN_JOB, SUGGESTION_JOB, notifySuggestion, retryStopSign } from "../hub/safety.ts";
 
@@ -548,6 +549,14 @@ async function runJob(job: typeof schema.jobs.$inferSelect, env: Env): Promise<v
       const { stopSignId } = job.payload as { stopSignId?: string };
       if (!stopSignId) throw new Error(`${STOP_SIGN_JOB} job ${job.id} has no stopSignId`);
       await retryStopSign(env, stopSignId);
+      return;
+    }
+
+    /** A typed username from somebody who fell off sign-in: match it, and tell the GM. */
+    case TELL_JOB: {
+      const { claimId } = job.payload as { claimId?: string };
+      if (!claimId) throw new Error(`${TELL_JOB} job ${job.id} has no claimId`);
+      await tellAboutClaim(env, claimId);
       return;
     }
 

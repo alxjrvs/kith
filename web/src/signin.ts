@@ -53,3 +53,34 @@ export function clearSignupParams(): void {
   for (const key of ["signup", "for", "signin"]) url.searchParams.delete(key);
   window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
 }
+
+/**
+ * Pressing a signup button signed out leaves a note in this tab. Coming back
+ * to the page still signed out (the Back button, say) with the note there is
+ * how the page knows somebody fell off sign-in, and offers the fallback.
+ */
+const LEFT_FOR_SIGN_IN = "kith_left_for_sign_in";
+
+export function noteLeftForSignIn(listing: { kind: string; id: string }): void {
+  try {
+    sessionStorage.setItem(LEFT_FOR_SIGN_IN, `${listing.kind}:${listing.id}`);
+  } catch {
+    // Private mode: the cancel redirect still offers the fallback.
+  }
+}
+
+export function leftForSignIn(listing: { kind: string; id: string }): boolean {
+  try {
+    return sessionStorage.getItem(LEFT_FOR_SIGN_IN) === `${listing.kind}:${listing.id}`;
+  } catch {
+    return false;
+  }
+}
+
+export function forgetLeftForSignIn(): void {
+  try {
+    sessionStorage.removeItem(LEFT_FOR_SIGN_IN);
+  } catch {
+    // nothing to forget
+  }
+}

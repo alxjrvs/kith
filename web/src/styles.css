@@ -520,3 +520,16 @@ body:has(.stop-sign) main.page { padding-bottom: 96px; }
 .past-title { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
 .past-name { flex: 0 0 auto; min-height: 36px; padding: 0 12px; font-size: 13px; }
 .past-edit { flex: 1 1 100%; align-items: flex-end; gap: 8px; }
+
+/* The fallback under the signup buttons when somebody fell off sign-in: one
+   line of words and one short row, so it fits a no-scroll slide. */
+.interest-by-name { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 14px; max-width: 34rem; }
+.interest-by-name-row { display: flex; gap: 8px; }
+.interest-by-name input {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius); background: var(--deep); color: var(--text); font: inherit;
+}
+.interest-by-name .btn { white-space: nowrap; }
+.error-text { color: var(--out); margin: 0; }
+/* With the fallback showing, the pitch steps aside so a no-scroll slide still fits. */
+.show-slide-words:has(.interest-by-name) .show-pitch { display: none; }
