@@ -36,7 +36,8 @@ import {
 import { postDayNoticeOnce, promotedNotice } from "../game-days/notice.ts";
 import { loadProjectionTarget } from "../projection/target.ts";
 import { dmOnce, runnerOf } from "../discord/admin-dm.ts";
-import { ASK_JOB, CHECK_JOB, atTheDoor, postAsk } from "../hub/server-door.ts";
+import { ASK_JOB, CHECK_JOB, WATCH_JOB, atTheDoor, postAsk, watchForJoin } from "../hub/server-door.ts";
+import { ROLE_JOB, giveGameRole } from "../hub/game-role.ts";
 import { STOP_SIGN_JOB, SUGGESTION_JOB, notifySuggestion, retryStopSign } from "../hub/safety.ts";
 
 const CLAIM_SECONDS = 60;
@@ -555,6 +556,23 @@ async function runJob(job: typeof schema.jobs.$inferSelect, env: Env): Promise<v
       const { userId } = job.payload as { userId?: string };
       if (!userId) throw new Error(`${CHECK_JOB} job ${job.id} has no userId`);
       await atTheDoor(env, userId);
+      return;
+    }
+
+    /** Somebody let into the server: have they arrived yet? */
+    case WATCH_JOB: {
+      const { userId, step } = job.payload as { userId?: string; step?: number };
+      if (!userId) throw new Error(`${WATCH_JOB} job ${job.id} has no userId`);
+      await watchForJoin(env, userId, step ?? 0);
+      return;
+    }
+
+    /** Somebody signed up for a campaign and is in the server: its role. */
+    case ROLE_JOB: {
+      const { userId, campaignId } = job.payload as { userId?: string; campaignId?: string };
+      if (!userId || !campaignId) throw new Error(`${ROLE_JOB} job ${job.id} has no userId or campaignId`);
+      const outcome = await giveGameRole(env, userId, campaignId);
+      if (outcome !== "given") console.log(ROLE_JOB, userId, campaignId, outcome);
       return;
     }
 

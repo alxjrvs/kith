@@ -9,7 +9,8 @@ import { forgetOrganisers } from "../src/http/hub.ts";
 import { ASK_JOB, postAsk } from "../src/hub/server-door.ts";
 import { isMemberOf } from "../src/hub/membership.ts";
 import { transition } from "../src/campaigns/lifecycle.ts";
-import { CHECK_JOB } from "../src/hub/server-door.ts";
+import { CHECK_JOB, WATCH_JOB, watchForJoin } from "../src/hub/server-door.ts";
+import { ROLE_JOB, giveGameRole } from "../src/hub/game-role.ts";
 import { InteractionResponseType, InteractionType, MessageFlags } from "../src/discord/types.ts";
 import { fakeDiscord } from "./discord.ts";
 
@@ -30,6 +31,8 @@ let posted: Array<{ channel: string; body: { content: string; components: unknow
 let invites: string[] = [];
 let inviteRefusal: number | null = null;
 let discordDown = false;
+let granted: string[] = [];
+let roleRefusal = false;
 
 function testEnv() {
   return {
@@ -86,9 +89,18 @@ beforeEach(async () => {
   invites = [];
   inviteRefusal = null;
   discordDown = false;
+  granted = [];
+  roleRefusal = false;
   forgetOrganisers();
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const role = url.match(/\/members\/(\d+)\/roles\/([^/]+)$/);
+    if (role && init?.method === "PUT") {
+      if (outsiders.has(role[1]!)) return Response.json({ code: 10007, message: "Unknown Member" }, { status: 404 });
+      if (roleRefusal) return Response.json({ code: 50013, message: "Missing Permissions" }, { status: 403 });
+      granted.push(`${role[1]}:${role[2]}`);
+      return new Response(null, { status: 204 });
+    }
     const member = url.match(/\/members\/(\d+)$/);
     if (member) {
       if (discordDown) return Response.json({ message: "oops" }, { status: 500 });
@@ -492,4 +504,97 @@ it("shows a second decider what was already decided, rather than deciding again"
   expect(json.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
   expect(json.data.content).toContain("Not this time");
   expect((await requestOf("2001"))?.state).toBe("declined");
+});
+
+describe("the game's role and channel", () => {
+  beforeEach(async () => {
+    await db(env)
+      .update(schema.campaigns)
+      .set({ discordRoleId: "role-colossus", discordChannelId: "colossus-sched" })
+      .where(eq(schema.campaigns.id, "colossus"));
+  });
+
+  function jobsOf(kind: string) {
+    return db(env).select().from(schema.jobs).where(eq(schema.jobs.kind, kind)).all();
+  }
+
+  it("gives somebody already in the server the role when they mark themselves Interested", async () => {
+    const res = await call("POST", "/api/hub/campaigns/colossus/signup", await as("1001"), { action: "interested" });
+    const body = (await res.json()) as { listing: { channelUrl: string | null } };
+    expect(body.listing.channelUrl).toBe("https://discord.com/channels/g1/colossus-sched");
+
+    const jobs = await jobsOf(ROLE_JOB);
+    expect(jobs.map((j) => j.payload)).toEqual([{ userId: "1001", campaignId: "colossus" }]);
+    expect(await giveGameRole(env, "1001", "colossus")).toBe("given");
+    expect(granted).toEqual(["1001:role-colossus"]);
+  });
+
+  it("doesn't give the role again on a repeat click, so a GM's call stands", async () => {
+    const cookie = await as("1001");
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "interested" });
+    await env.DB.prepare("UPDATE jobs SET state = 'done'").run();
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "interested" });
+    expect((await jobsOf(ROLE_JOB)).map((j) => j.state)).toEqual(["done"]);
+  });
+
+  it("gives nothing to somebody who un-signed up before the role went out", async () => {
+    const cookie = await as("1001");
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "interested" });
+    await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "out" });
+    expect(await giveGameRole(env, "1001", "colossus")).toBe("not-signed-up");
+    expect(granted).toEqual([]);
+  });
+
+  it("says so, and stops, when the bot can't give roles", async () => {
+    roleRefusal = true;
+    await call("POST", "/api/hub/campaigns/colossus/signup", await as("1001"), { action: "in" });
+    expect(await giveGameRole(env, "1001", "colossus")).toBe("no-permission");
+  });
+
+  it("keeps a stranger off the role and the channel until they're let in and arrive", async () => {
+    const cookie = await as("2001");
+    const res = await call("POST", "/api/hub/campaigns/colossus/signup", cookie, { action: "interested" });
+    expect(((await res.json()) as { listing: { channelUrl: string | null } }).listing.channelUrl).toBeNull();
+    expect(await jobsOf(ROLE_JOB)).toHaveLength(0);
+
+    await call("POST", "/api/door/2001/let-in", await as("1003"), {});
+    expect((await jobsOf(WATCH_JOB)).map((j) => j.id)).toEqual([`${WATCH_JOB}:2001:0`]);
+
+    // Not there yet: look again later.
+    expect(await watchForJoin(env, "2001", 0)).toBe("waiting");
+    expect((await jobsOf(WATCH_JOB)).map((j) => j.id)).toContain(`${WATCH_JOB}:2001:1`);
+    expect(await jobsOf(ROLE_JOB)).toHaveLength(0);
+
+    // They used the invite.
+    outsiders.delete("2001");
+    expect(await watchForJoin(env, "2001", 1)).toBe("joined");
+    expect((await jobsOf(ROLE_JOB)).map((j) => j.payload)).toEqual([{ userId: "2001", campaignId: "colossus" }]);
+    expect(await giveGameRole(env, "2001", "colossus")).toBe("given");
+    expect(granted).toEqual(["2001:role-colossus"]);
+    expect(await watchForJoin(env, "2001", 2)).toBe("done");
+  });
+
+  it("DMs Kith's admin about somebody waiting, as well as the game's GM", async () => {
+    let dms = 0;
+    const inner = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith("/users/@me/channels")) {
+        const { recipient_id } = JSON.parse(String(init?.body)) as { recipient_id: string };
+        dms++;
+        return Response.json({ id: `dm-${recipient_id}` });
+      }
+      return inner(input, init);
+    }) as typeof fetch;
+    await db(env)
+      .insert(schema.campaignMembers)
+      .values({ campaignId: "colossus", userId: "1003", role: "gm", joinedAt: 1 });
+    await setSetting(env, SETTING_KEYS.adminUserId, "1001");
+
+    await call("POST", "/api/hub/campaigns/colossus/signup", await as("2001"), { action: "interested" });
+    await postAsk(env, "2001");
+
+    expect(dms).toBe(2);
+    expect(posted.map((p) => p.channel).sort()).toEqual(["dm-1001", "dm-1003"]);
+  });
 });

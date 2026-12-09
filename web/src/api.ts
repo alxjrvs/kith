@@ -49,6 +49,8 @@ export interface Listing {
   mine: "in" | "waitlisted" | "interested" | null;
   /** The viewer's signup is held until they're let into the Kith server. */
   held: boolean;
+  /** The game's scheduling channel in Discord, once the viewer is signed up and not held. */
+  channelUrl: string | null;
 }
 
 export interface CatalogEntry {

@@ -8,6 +8,7 @@ import { canSee, type Viewer } from "./visibility.ts";
 import { cmsGame, toMarkdown } from "../cms/content.ts";
 import { siteVisibility } from "../projection/staging.ts";
 import { isProvisional } from "./server-door.ts";
+import { channelLink } from "./game-role.ts";
 
 /**
  * What the site says about a table people can join: a campaign that is still
@@ -53,6 +54,11 @@ export interface Listing {
    * server (src/hub/server-door.ts).
    */
   held: boolean;
+  /**
+   * A campaign's own scheduling channel in Discord, for somebody signed up and
+   * not held at the door: where the site points them next.
+   */
+  channelUrl: string | null;
 }
 
 type CampaignRow = typeof schema.campaigns.$inferSelect;
@@ -184,6 +190,7 @@ async function campaignListing(
     where: campaign.locationType === "voice" ? "voice" : null,
     mine: mineClaim ? (mineClaim.state as Listing["mine"]) : null,
     held,
+    channelUrl: mineClaim && !held ? await channelLink(env, campaign.discordChannelId) : null,
   };
 }
 
@@ -230,6 +237,9 @@ async function gameDayListing(
     where: day.venue,
     mine: mine && mine.state !== "out" ? (mine.state as Listing["mine"]) : null,
     held,
+    // A day has no channel of its own to point at: its post goes wherever
+    // the scheduling channel is.
+    channelUrl: null,
   };
 }
 

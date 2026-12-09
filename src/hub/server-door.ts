@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, ne, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { SETTING_KEYS, getSetting, requireGuildId } from "../db/settings.ts";
@@ -21,9 +21,10 @@ import { adminUser } from "../discord/admin-dm.ts";
 import { claim, record, recordFailure, release } from "../projection/publications.ts";
 import { leaveForming } from "../campaigns/forming-signup.ts";
 import { schedulingChannel } from "../projection/staging.ts";
-import { rearm } from "../jobs/arm.ts";
+import { rearm, rearmStatement, type ArmedJob } from "../jobs/arm.ts";
 import type { MessagePayload } from "../attendance/render.ts";
 import { personFrom, type Person } from "./people.ts";
+import { roleJob } from "./game-role.ts";
 
 /**
  * The door: somebody signing up from the site who is not in the Kith Discord
@@ -112,6 +113,12 @@ export async function isProvisional(env: Env, userId: string | undefined): Promi
 
 async function markJoined(env: Env, request: Request): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
+  // In the server at last: each game they signed up for gives them its role.
+  const campaigns = (await signupsOf(env, request.userId)).filter((signup) => signup.kind === "campaign");
+  await rearm(
+    db(env),
+    campaigns.map((signup) => roleJob(request.userId, signup.id)),
+  );
   await db(env)
     .update(schema.serverRequests)
     .set({
@@ -122,6 +129,57 @@ async function markJoined(env: Env, request: Request): Promise<void> {
       updatedAt: sql`(unixepoch())`,
     })
     .where(eq(schema.serverRequests.userId, request.userId));
+}
+
+/**
+ * Somebody let in has an invite, and nothing tells Kith when they use it: the
+ * Worker hears no gateway events. So it looks, soon and then less often, until
+ * their invite runs out. Seeing them arrive is what gives them their games'
+ * roles (markJoined). Each look is its own job, since a job that re-arms itself
+ * is marked done straight after.
+ */
+export const WATCH_JOB = "server-request.watch";
+const WATCH_STEPS = [120, 300, 900, 3_600, 3 * 3_600];
+const WATCH_EVERY = 6 * 3_600;
+
+export function watchJob(userId: string, step: number, now = Math.floor(Date.now() / 1000)): ArmedJob {
+  return {
+    id: `${WATCH_JOB}:${userId}:${step}`,
+    kind: WATCH_JOB,
+    payload: { userId, step },
+    runAt: now + (WATCH_STEPS[step] ?? WATCH_EVERY),
+  };
+}
+
+/** Start watching from the first step, ending any watch already running. */
+export async function startWatch(env: Env, userId: string): Promise<void> {
+  const d = db(env);
+  await d.batch([
+    d
+      .delete(schema.jobs)
+      .where(
+        and(
+          eq(schema.jobs.kind, WATCH_JOB),
+          eq(schema.jobs.state, "pending"),
+          like(schema.jobs.id, `${WATCH_JOB}:${userId}:%`),
+        ),
+      ),
+    rearmStatement(d, [watchJob(userId, 0)]),
+  ]);
+}
+
+export async function watchForJoin(env: Env, userId: string, step: number): Promise<"joined" | "waiting" | "done"> {
+  const request = await requestOf(env, userId);
+  if (!request || request.state !== "approved" || request.joinedAt !== null) return "done";
+  if (await inServer(env, userId)) {
+    await markJoined(env, request);
+    return "joined";
+  }
+  const now = Math.floor(Date.now() / 1000);
+  // A fresh invite from the site moves the expiry on, and the watch with it.
+  if ((request.inviteExpiresAt ?? 0) <= now) return "done";
+  await rearm(db(env), [watchJob(userId, step + 1, now)]);
+  return "waiting";
 }
 
 export type Decision =
@@ -175,6 +233,7 @@ export async function letIn(env: Env, userId: string, deciderId: string): Promis
       detail: { before: request.state, after: "approved" },
     }),
   ]);
+  await startWatch(env, userId);
   return { outcome: "let-in", inviteUrl: inviteUrl(invite.code) };
 }
 
@@ -294,6 +353,7 @@ export async function serverStatusFor(env: Env, userId: string): Promise<ServerS
       .update(schema.serverRequests)
       .set({ inviteCode: invite.code, inviteExpiresAt: invite.expiresAt, updatedAt: sql`(unixepoch())` })
       .where(eq(schema.serverRequests.userId, userId));
+    await startWatch(env, userId);
     return { server: "approved", invite: inviteUrl(invite.code) };
   } catch (error) {
     console.warn("could not make a fresh invite", error);
@@ -475,11 +535,11 @@ export async function decidersFor(env: Env, userId: string): Promise<string[]> {
       if (day?.host) ids.add(day.host);
     }
   }
-  // Nobody runs what they signed up for: Kith's admin, when Settings names one.
-  if (ids.size === 0) {
-    const admin = await adminUser(env);
-    if (admin) ids.add(admin);
-  }
+  // Kith's admin, when Settings names one, hears about everybody waiting,
+  // whoever runs what they signed up for (Jrvs, 2026-12-09: "kith.town needs
+  // to alert me if someone is waiting, via DM").
+  const admin = await adminUser(env);
+  if (admin) ids.add(admin);
   ids.delete(userId);
   return [...ids];
 }
