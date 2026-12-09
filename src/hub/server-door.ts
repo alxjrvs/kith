@@ -30,11 +30,13 @@ import { roleJob } from "./game-role.ts";
  * The door: somebody signing up from the site who is not in the Kith Discord
  * server yet.
  *
- * Signing up never waits on it. Their signup is written straight away and
- * holds their place, but while their request is `pending` it is provisional.
- * An organiser answers once per person, in the console or with the buttons on
- * the post in the approvals channel, and the answer covers every signup they
- * hold:
+ * Jrvs, 2026-12-09: the door is open. Signing up lets somebody straight in:
+ * Kith makes their invite there and then, shows it on the site, and gives the
+ * game's role when they arrive. Whoever runs the game hears about it by DM and
+ * can still say "Not this time". Only when Kith can't make an invite does the
+ * old ask stand in: their signup holds their place, provisional while their
+ * request is `pending`, until an organiser answers in the console or on the
+ * post:
  *
  * - **Let them in** mints a single-use invite with the bot token and shows it
  *   to them on the site. Kith's OAuth scope is `identify`, so it holds no token
@@ -82,14 +84,26 @@ export async function atTheDoor(env: Env, userId: string): Promise<Standing> {
   if (request && request.state !== "pending") return request.state;
 
   if (!request) await db(env).insert(schema.serverRequests).values({ userId }).onConflictDoNothing();
-  // Armed on every signup until the ask is posted: the job skips anybody with
+
+  // The open door: let them in now, Kith deciding (decidedBy null).
+  let standing: Standing = "pending";
+  try {
+    const decision = await letIn(env, userId, null);
+    if (decision.outcome === "let-in" || decision.outcome === "unchanged") standing = "approved";
+    else console.warn("door: could not let in at once, asking instead", userId, decision);
+  } catch (error) {
+    console.warn("door: could not let in at once, asking instead", userId, error);
+  }
+
+  // Armed on every signup until the post is out: the job skips anybody with
   // nothing signed up, so the signup that does land is the one that posts it.
+  // Let in, it tells whoever runs the game; still waiting, it asks them.
   if (!request?.discordMessageId) {
     await rearm(db(env), [
       { id: `${ASK_JOB}:${userId}`, kind: ASK_JOB, payload: { userId }, runAt: Math.floor(Date.now() / 1000) },
     ]);
   }
-  return "pending";
+  return standing;
 }
 
 /**
@@ -199,7 +213,8 @@ export function inviteUrl(code: string): string {
  * Let them in: an invite, then the row. The invite comes first so a refusal
  * from Discord leaves them waiting rather than approved with no way in.
  */
-export async function letIn(env: Env, userId: string, deciderId: string): Promise<Decision> {
+/** `deciderId` null is Kith itself, letting somebody in as they sign up. */
+export async function letIn(env: Env, userId: string, deciderId: string | null): Promise<Decision> {
   const request = await requestOf(env, userId);
   if (!request) return { outcome: "no-such-request" };
   if (request.joinedAt !== null) return { outcome: "already-joined" };
@@ -340,7 +355,19 @@ export async function serverStatusFor(env: Env, userId: string): Promise<ServerS
     // Discord being slow is no reason to hide the invite they already have.
     console.warn("server membership check failed", error);
   }
-  if (request.state === "pending") return { server: "pending", invite: null };
+  if (request.state === "pending") {
+    // Waiting since before the door opened: let them in now, as a signup would.
+    try {
+      const decision = await letIn(env, userId, null);
+      if (decision.outcome === "let-in" || decision.outcome === "unchanged") {
+        console.log("door: let in on visit", userId);
+        return { server: "approved", invite: decision.inviteUrl };
+      }
+    } catch (error) {
+      console.warn("door: could not let in on visit", userId, error);
+    }
+    return { server: "pending", invite: null };
+  }
 
   const now = Math.floor(Date.now() / 1000);
   if (request.inviteCode && (request.inviteExpiresAt ?? 0) > now) {
@@ -495,6 +522,22 @@ export async function askPayload(env: Env, userId: string): Promise<MessagePaylo
         },
       ],
     });
+  } else if (request.state === "approved" && request.decidedBy === null) {
+    lines.push(
+      "",
+      "Kith let them straight in and showed them an invite. They get the game's role when they join.",
+    );
+    components.push({
+      type: ComponentType.ACTION_ROW,
+      components: [
+        {
+          type: ComponentType.BUTTON,
+          style: ButtonStyle.DANGER,
+          label: "Not this time",
+          custom_id: encodeCustomId({ action: "door", arg: "no", target: userId }),
+        },
+      ],
+    });
   } else if (request.state === "approved") {
     const invite = request.inviteCode ? ` Their invite: ${inviteUrl(request.inviteCode)}` : "";
     lines.push("", `Let in by ${decider}. Kith shows them the invite when they next visit.${invite}`);
@@ -591,7 +634,11 @@ async function askByDm(
  */
 export async function postAsk(env: Env, userId: string): Promise<void> {
   const request = await requestOf(env, userId);
-  if (!request || request.state !== "pending") return;
+  if (!request || request.joinedAt !== null) return;
+  // Waiting, they're asked about. Let in by Kith, whoever runs the game is told.
+  // Let in or turned away by a person already, there's nothing to say.
+  const kithLetIn = request.state === "approved" && request.decidedBy === null;
+  if (request.state !== "pending" && !kithLetIn) return;
   // A signup that didn't land (the table closed mid-click) leaves nothing to ask about.
   if ((await signupsOf(env, userId)).length === 0) return;
   const payload = await askPayload(env, userId);
