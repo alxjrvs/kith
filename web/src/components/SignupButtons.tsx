@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { useMe, useSignup, type Listing } from "../api.ts";
-import { signInHref } from "../signin.ts";
+import { clearSignupParams, pendingSignup, signInCancelled, signUpThroughSignIn } from "../signin.ts";
 
 const MINE: Record<NonNullable<Listing["mine"]>, string> = {
   in: "You're in",
@@ -9,8 +10,10 @@ const MINE: Record<NonNullable<Listing["mine"]>, string> = {
 
 /**
  * The one control for joining a table, used on cards and on a game's page.
- * Signed out, the same "I Want To Play" is the sign-in button, and sign-in
- * brings you back to the page you pressed it on.
+ * Signed out, "I Want To Play" and "Interested" are the sign-in buttons, and
+ * one press is the whole thing: sign-in brings you back to this page and the
+ * signup you pressed is made for you. Anybody not in the Kith server is let
+ * straight in and shown the invite.
  *
  * Every signup is In or Interested. To change one, you un-sign up and sign up
  * again. Somebody who isn't in the Kith server yet still signs up: their place
@@ -22,13 +25,35 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   const size = big ? " big" : "";
   const full = listing.capacity !== null && listing.taken >= listing.capacity;
 
+  // Back from Discord with a signup riding along for this listing: make it,
+  // once. Read from the address once, since it is cleared straight after.
+  const [intent] = useState(() => pendingSignup(listing));
+  const [cancelled] = useState(() => intent !== undefined && signInCancelled());
+  const finished = useRef(false);
+  useEffect(() => {
+    if (!intent || !me || finished.current) return;
+    finished.current = true;
+    if (me.signedIn && listing.open && !listing.mine) signup.mutate(intent);
+    clearSignupParams();
+  }, [intent, me, listing.open, listing.mine, signup]);
+
   if (!listing.open) return <span className="pill">Not taking signups</span>;
 
   if (!me?.signedIn) {
     return (
-      <a className={`btn primary${size}`} href={signInHref()}>
-        {full ? "I Want To Play (join the waitlist)" : "I Want To Play"}
-      </a>
+      <div className="stack" style={{ gap: 8 }}>
+        {cancelled ? (
+          <p className="notice">You didn't finish signing in with Discord. Try again whenever you're ready.</p>
+        ) : null}
+        <div className="row">
+          <a className={`btn primary${size}`} href={signUpThroughSignIn(listing, "in")}>
+            {full ? "I Want To Play (join the waitlist)" : "I Want To Play"}
+          </a>
+          <a className={`btn${size}`} href={signUpThroughSignIn(listing, "interested")}>
+            Interested
+          </a>
+        </div>
+      </div>
     );
   }
 
@@ -38,6 +63,7 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
       Join the Kith Discord server
     </a>
   ) : null;
+  const busy = signup.isPending && intent ? <p className="muted">Signing you up…</p> : null;
 
   if (listing.mine) {
     return (
@@ -48,12 +74,13 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
             Un-sign up
           </button>
         </div>
+        {busy}
         {listing.held ? (
           <p className="muted">Your spot is saved. You'll be signed up once you're let into the Kith Discord server.</p>
         ) : null}
         {invite ? (
           <>
-            <p className="muted">You've been let in. Join the server, then head to the game's channel.</p>
+            <p className="muted">You're in. Join the Kith Discord server and you'll get this game's channel.</p>
             {invite}
           </>
         ) : null}
@@ -82,6 +109,7 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
           Interested
         </button>
       </div>
+      {busy}
       {invite}
       {error}
     </div>

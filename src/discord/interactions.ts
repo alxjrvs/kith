@@ -592,8 +592,11 @@ async function handleDoor(
 
   // Answered already, maybe by another GM whose DM had the same buttons. The
   // click shows what was decided rather than deciding again.
+  // Kith letting somebody in as they signed up is not an answer: "Not this
+  // time" on that post still turns them away.
   const standing = await requestOf(env, userId);
-  if (standing && standing.state !== "pending") {
+  const kithLetIn = standing?.state === "approved" && standing.decidedBy === null && arg === "no";
+  if (standing && standing.state !== "pending" && !kithLetIn) {
     const current = await askPayload(env, userId);
     if (current) return rewrite(current.content, current.components);
   }

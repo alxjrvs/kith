@@ -70,6 +70,13 @@ import {
   rosterRows,
 } from "../campaigns/roster-write.ts";
 
+/** A same-origin path with one query parameter set. */
+function withQuery(path: string, key: string, value: string): string {
+  const url = new URL(path, "https://kith.invalid");
+  url.searchParams.set(key, value);
+  return url.pathname + url.search;
+}
+
 export function createApp() {
   const app = new Hono<{ Bindings: Env; Variables: { userId: string } }>();
 
@@ -238,6 +245,17 @@ export function createApp() {
     // The state check comes first, before the code is worth anything. One
     // response for every way this can fail: saying which half was wrong tells
     // somebody guessing which half to keep.
+    // Pressed Cancel on Discord's page (or Discord refused): back to the page
+    // they came from, which offers another way in. Only for this browser's own
+    // state, so nobody can bounce somebody else around with a crafted link.
+    if (!code && returned && expected && returned === expected && c.req.query("error")) {
+      console.log("sign-in: not finished on Discord", c.req.query("error"));
+      const next = nextFromCookie(readCookie(c.req.header("cookie"), NEXT_COOKIE)) ?? "/";
+      c.header("set-cookie", clear(STATE_COOKIE));
+      c.header("set-cookie", clear(NEXT_COOKIE), { append: true });
+      return c.redirect(withQuery(next, "signin", "cancelled"), 302);
+    }
+
     if (!code || !returned || !expected || returned !== expected) {
       c.header("set-cookie", clear(STATE_COOKIE));
       return c.text("That sign-in did not check out. Try again from the front page.", 400);

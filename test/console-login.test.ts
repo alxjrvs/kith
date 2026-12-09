@@ -134,6 +134,24 @@ describe("the callback", () => {
     expect(tokenRequests).toEqual([]);
   });
 
+  it("sends somebody who cancelled on Discord back to their page, to try another way", async () => {
+    const response = await get(
+      "/console/callback?error=access_denied&state=s1",
+      `${STATE_COOKIE}=s1; kith_next=${encodeURIComponent("/games/colossus?signup=in&for=campaign:colossus")}`,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "/games/colossus?signup=in&for=campaign%3Acolossus&signin=cancelled",
+    );
+    expect(response.headers.get("set-cookie") ?? "").not.toMatch(new RegExp(`${SESSION_COOKIE}=[^;]`));
+    expect(tokenRequests).toEqual([]);
+  });
+
+  it("doesn't bounce anybody around on a cancel with somebody else's state", async () => {
+    const response = await get("/console/callback?error=access_denied&state=theirs", `${STATE_COOKIE}=ours`);
+    expect(response.status).toBe(400);
+  });
+
   it("refuses a callback with no state cookie at all", async () => {
     const response = await get("/console/callback?code=c1&state=theirs");
     expect(response.status).toBe(400);

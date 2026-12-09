@@ -292,6 +292,16 @@ export function createInvite(env: BotAuth, channelId: string, maxAgeSeconds: num
   });
 }
 
+/**
+ * Revoke an invite Kith made, when somebody it let in is turned away before
+ * they used it. Needs Manage Server or Manage Channels; without them Discord
+ * refuses, and the caller says so. (An invite, never a channel: Kith deletes no
+ * channels.)
+ */
+export function revokeInvite(env: BotAuth, code: string) {
+  return discordFetch<unknown>(env, `/invites/${encodeURIComponent(code)}`, { method: "DELETE" });
+}
+
 /** 50013 — the bot lacks a permission, here Create Invite. */
 export function isMissingPermission(error: unknown): boolean {
   return asDiscordFailure(error)?.code === 50013;
