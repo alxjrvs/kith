@@ -1,4 +1,4 @@
-repo: alxjrvs/kith
+repo: jrvs-town/kith
 branch: main
 path: (whole repo)
 

@@ -6,7 +6,7 @@ console, running as one Cloudflare Worker.
 Kith's own database is the source of truth. Discord and Google Calendar are displays.
 
 > **Status: phase 0.** Footings only. Nothing has been cut over yet.
-> The plan this is being built to is [issue #1](https://github.com/alxjrvs/kith/issues/1)
+> The plan this is being built to is [issue #1](https://github.com/jrvs-town/kith/issues/1)
 > — the specification, with a phase epic and ordered issues under it.
 
 ## Three premises
