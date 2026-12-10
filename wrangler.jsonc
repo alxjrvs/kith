@@ -5,7 +5,10 @@
   // Newest date the test pool's workerd accepts; bump when @cloudflare/vitest-pool-workers does.
   "compatibility_date": "2026-08-22",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  // Workers Issues groups this Worker's errors (uncaught throws, 5xx,
+  // console.error) so they can be watched; source maps point them at src/.
+  "observability": { "enabled": true, "issues": { "enabled": true } },
+  "upload_source_maps": true,
 
   // kith.town, plus its two old hostnames (orrey.alxjrvs.com, then
   // kith.alxjrvs.com), which redirect page loads there; see
