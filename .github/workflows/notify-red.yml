@@ -4,7 +4,7 @@
 # replaces that with red only.
 #
 # It posts to a Slack incoming webhook kept as SLACK_ALERTS_WEBHOOK_URL in the
-# jrvs-town-ci 1Password Environment (factory:repo-ruleset). Without it, it
+# jrvs-works-ci 1Password Environment (factory:repo-ruleset). Without it, it
 # warns and stays green. Like every workflow_run trigger, it is read from the default
 # branch: it does nothing until merged.
 name: Notify red

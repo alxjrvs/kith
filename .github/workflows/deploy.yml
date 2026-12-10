@@ -10,7 +10,7 @@
 #
 # The deploy is bin/deploy (build the site, apply D1 migrations, wrangler
 # deploy). It reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from the
-# jrvs-town-ci 1Password Environment (OP_ENVIRONMENT_ID), loaded with the
+# jrvs-works-ci 1Password Environment (OP_ENVIRONMENT_ID), loaded with the
 # OP_SERVICE_ACCOUNT_TOKEN secret, and the environment's HEALTH_URL variable
 # verifies it. A missing credential or
 # HEALTH_URL is a red deploy, never a silent skip.
@@ -124,7 +124,7 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
-      # Deploy credentials live in the jrvs-town-ci 1Password Environment. The
+      # Deploy credentials live in the jrvs-works-ci 1Password Environment. The
       # service-account token (an org secret, read-only on that Environment) is
       # the one credential GitHub holds; only main may deploy to production.
       - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
@@ -135,7 +135,7 @@ jobs:
           KEYS: CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
         run: .github/scripts/op-env.sh
       # The Worker's runtime secrets are edited in 1Password too: every
-      # jrvs-town-ci key named KITH_<NAME> becomes the Worker secret <NAME>.
+      # jrvs-works-ci key named KITH_<NAME> becomes the Worker secret <NAME>.
       - name: Sync Worker secrets from 1Password
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}

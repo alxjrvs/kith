@@ -66,4 +66,4 @@ slicing, and `npm run stack -- status p1` is where the chain's state lives.
 - Always a PR: everything, including `.github/`
 - Before pushing: tests, main green, /code-review, then
   `node .github/scripts/review-stamp.mjs stamp pass`. Never stamp without the review
-- Red main: notify-red.yml alerts the channel in `SLACK_ALERTS_WEBHOOK_URL` (kept in the jrvs-town-ci 1Password Environment); fix or revert before landing anything else
+- Red main: notify-red.yml alerts the channel in `SLACK_ALERTS_WEBHOOK_URL` (kept in the jrvs-works-ci 1Password Environment); fix or revert before landing anything else

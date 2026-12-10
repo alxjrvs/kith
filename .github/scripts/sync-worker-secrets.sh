@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pushes a Worker's runtime secrets from the jrvs-town-ci 1Password Environment,
+# Pushes a Worker's runtime secrets from the jrvs-works-ci 1Password Environment,
 # so 1Password is where they are edited and every deploy re-applies them.
 #
 #   .github/scripts/sync-worker-secrets.sh <PREFIX> [wrangler args...]
