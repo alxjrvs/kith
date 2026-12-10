@@ -85,16 +85,16 @@ export function AgendaRow({
       {answer && row.canAnswer && taking && !simple ? (
         <div className="segmented" role="group" aria-label={`Your answer for ${row.title}`}>
           {(["in", "maybe", "out"] as const).map((value) => (
-            <button
+            <Button
               key={value}
-              type="button"
-              className="btn"
-              aria-pressed={row.myIntent === value}
+              size="sm"
+              toggle
+              pressed={row.myIntent === value}
               disabled={intent.isPending}
               onClick={() => choose(value)}
             >
               {value === "in" ? "In" : value === "maybe" ? "Maybe" : "Out"}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
