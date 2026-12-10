@@ -34,7 +34,10 @@
     // CMSes share one sign-in. Give Kith its own app and this changes.
     "CF_ACCESS_AUDIENCE": "b6b316406fef4d06b6426b1b47d30ab1359c683f3bc3c997efbae6c3463d58c9"
   },
-  "observability": { "enabled": true },
+  // Workers Issues groups this Worker's errors (uncaught throws, 5xx,
+  // console.error) so they can be watched; source maps point them at src/.
+  "observability": { "enabled": true, "issues": { "enabled": true } },
+  "upload_source_maps": true,
   // EmDash's scheduled publishing and housekeeping.
   "triggers": { "crons": ["* * * * *"] },
   // A custom domain: the deploy creates its DNS record. Access must guard it
