@@ -68,12 +68,20 @@ These need repo admin, which an agent here doesn't have.
    It doesn't touch the old ruleset (another name), so delete that one too:
    `gh api -X DELETE repos/jrvs-works/kith/rulesets/23124853`.
    Done 2026-11-21; the old `quality-checks` job is gone.
-2. **Production environment.** Move `CLOUDFLARE_API_TOKEN` and
-   `CLOUDFLARE_ACCOUNT_ID` to secrets of the `production` environment (repo
-   secrets still work), and add the variable
-   `HEALTH_URL=https://kith.town/healthz`.
-3. **Red-main alerts.** Add the Actions secret `SLACK_ALERTS_WEBHOOK_URL`. A
-   Discord channel works: create a webhook on it and append `/slack` to its
-   URL. Until then the workflow warns and stays green.
+2. **Production environment.** Workflow credentials live in the
+   `jrvs-works-ci` 1Password Environment, not in GitHub: `CLOUDFLARE_API_TOKEN`,
+   `CLOUDFLARE_ACCOUNT_ID` and `SLACK_ALERTS_WEBHOOK_URL`. GitHub holds only
+   `OP_SERVICE_ACCOUNT_TOKEN` (the `jrvs-works-ci` service account, read-only on
+   that Environment) and the variable `OP_ENVIRONMENT_ID`, both set on the
+   jrvs-works org. The `production` environment keeps the variable
+   `HEALTH_URL=https://kith.town/healthz`. `.github/scripts/op-env.sh` loads
+   the values into a job, masked. The Worker's runtime secrets live there too,
+   prefixed `KITH_` (`KITH_DISCORD_BOT_TOKEN` is the Worker's
+   `DISCORD_BOT_TOKEN`); each deploy pushes them with
+   `.github/scripts/sync-worker-secrets.sh`. Edit them in 1Password, never with
+   `wrangler secret put`, or the next deploy overwrites the change.
+3. **Red-main alerts.** Add `SLACK_ALERTS_WEBHOOK_URL` to the `jrvs-works-ci`
+   Environment. A Discord channel works: create a webhook on it and append
+   `/slack` to its URL. Until then the workflow warns and stays green.
 4. **Optional:** a tag ruleset on `v*` (no update, no deletion) so a release
    tag can't be moved.
