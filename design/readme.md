@@ -16,7 +16,7 @@ design system is downstream of that sentence.
 
 | Source | What it gave |
 |---|---|
-| `https://github.com/jrvs-works/kith` (branch `main`) | The specification. The build plan rev 5 (then `docs/build-plan.md`, now issue #1), `README.md`, `CLAUDE.md`, `src/db/schema.ts`, `src/discord/commands.ts` |
+| `https://github.com/jrvs-works/kith-town` (branch `main`) | The specification. The build plan rev 5 (then `docs/build-plan.md`, now issue #1), `README.md`, `CLAUDE.md`, `src/db/schema.ts`, `src/discord/commands.ts` |
 | `https://claude.ai/code/artifact/fa328d17-dff9-4ce9-84a3-4860b9270733` | The live build-plan document (same content, now issue #1). Not readable without the author's account |
 | Hermuz (archived, read-only) | The predecessor: ~14,500 lines of TypeScript, last commit 2026-08-20. Read as a specification, never ported. Not accessible from here |
 

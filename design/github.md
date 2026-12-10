@@ -1,4 +1,4 @@
-repo: jrvs-works/kith
+repo: jrvs-works/kith-town
 branch: main
 path: (whole repo)
 
