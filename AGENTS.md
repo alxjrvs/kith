@@ -82,7 +82,7 @@ bun run test         # builds the site, then vitest
 
 A phase is cut as a stack of small PRs, reviewed and merged bottom-first:
 `.claude/skills/stack/SKILL.md` is the workflow, `docs/PHASE-1-STACK.md` is phase 1's
-slicing, and `npm run stack -- status p1` is where the chain's state lives.
+slicing, and `bun run stack -- status p1` is where the chain's state lives.
 
 ## Shipping
 

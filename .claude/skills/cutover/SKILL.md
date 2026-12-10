@@ -20,7 +20,7 @@ Secrets never appear on stdout. Every command that needs one runs under
 
 ## 0. Preconditions
 
-- The whole phase-0 PR stack is merged to `main`; `npm test` is green.
+- The whole phase-0 PR stack is merged to `main`; `bun run test` is green.
 - `wrangler login` done in an interactive terminal (or `CLOUDFLARE_API_TOKEN` set).
 - `.env.op` exists and `op run --env-file=.env.op -- env | grep -c DISCORD_` prints `5`.
 - The D1 `orrey` exists (`6d2002e5-…` in `wrangler.jsonc`).
@@ -54,13 +54,13 @@ not start until a fallback is chosen.
 ## 3. Deploy — #12
 
 ```bash
-npm run db:migrate:remote                       # users, settings, jobs
+bun run db:migrate:remote                       # users, settings, jobs
 npx wrangler queues create kith-outbox
 npx wrangler queues create kith-outbox-dlq
 for s in DISCORD_APPLICATION_ID DISCORD_PUBLIC_KEY DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET; do
   op run --env-file=.env.op -- sh -c "printenv $s | npx wrangler secret put $s"
 done
-npm run deploy
+bun run deploy
 ```
 
 Then, with the printed `*.workers.dev` origin:
@@ -101,7 +101,7 @@ gateway; the toggles are leftovers from the Render era.
 **d. Overwrite the guild commands with Kith's four.**
 
 ```bash
-op run --env-file=.env.op -- npm run commands:register
+op run --env-file=.env.op -- bun run commands:register
 ```
 
 PUT replaces the set. `/task`, `/meal`, etc. cease to exist here.
@@ -168,4 +168,4 @@ Only after step 5 passes. `npx wrangler delete --name hermuz`, and delete the
 Point the Interactions Endpoint URL back at `hermuz.<account>.workers.dev` and
 re-add its cron — that is the whole rollback, as long as step f has not run
 yet. After f, fix forward: the Worker is stateless apart from D1, and
-`npm run deploy` of a fix is seconds.
+`bun run deploy` of a fix is seconds.
