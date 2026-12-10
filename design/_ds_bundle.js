@@ -1479,11 +1479,11 @@ function Wordmark({
       whiteSpace: 'nowrap',
       ...style
     }
-  }, rest), "Orrey", /*#__PURE__*/React.createElement("b", {
+  }, rest), "Kith", /*#__PURE__*/React.createElement("b", {
     style: {
       color: 'var(--signal-500)'
     }
-  }, "\xB7"), "of Worlds");
+  }, "\xB7"), "town");
 }
 Object.assign(__ds_scope, { TopBar, Wordmark });
 })(); } catch (e) { __ds_ns.__errors.push({ path: "components/nav/TopBar.jsx", error: String((e && e.message) || e) }); }
@@ -2760,7 +2760,7 @@ function DiscordChrome({
       fontWeight: 600,
       color: '#f2f3f5'
     }
-  }, "The Orrey of Worlds"), /*#__PURE__*/React.createElement("div", {
+  }, "Kith.town"), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: '16px 8px'
     }
@@ -3317,7 +3317,7 @@ function Login() {
   }, "phase 2"))));
 }
 function FirstRun() {
-  const rows = [['Guild', 'the Orrey of Worlds', 'ok'], ['Scheduling channel', '#session-planning', 'ok'], ['Campaign roles', '4 adopted from Hermuz', 'ok'], ['Campaign channels', '4 adopted from Hermuz', 'ok'], ['Live scheduled events', '7 adopted', 'ok'], ['Kith calendar', 'service account granted writer', 'pending']];
+  const rows = [['Guild', 'Kith.town', 'ok'], ['Scheduling channel', '#session-planning', 'ok'], ['Campaign roles', '4 adopted from Hermuz', 'ok'], ['Campaign channels', '4 adopted from Hermuz', 'ok'], ['Live scheduled events', '7 adopted', 'ok'], ['Kith calendar', 'service account granted writer', 'pending']];
   return /*#__PURE__*/React.createElement(Shell, {
     wide: true
   }, /*#__PURE__*/React.createElement("div", {

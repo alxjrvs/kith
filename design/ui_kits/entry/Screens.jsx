@@ -38,7 +38,7 @@ function Login(){
 
 function FirstRun(){
   const rows=[
-    ['Guild','the Orrey of Worlds','ok'],
+    ['Guild','Kith.town','ok'],
     ['Scheduling channel','#session-planning','ok'],
     ['Campaign roles','4 adopted from Hermuz','ok'],
     ['Campaign channels','4 adopted from Hermuz','ok'],

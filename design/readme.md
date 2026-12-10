@@ -1,6 +1,6 @@
 # Kith Design System
 
-Kith is a scheduling system for **the Orrey of Worlds**, a TTRPG Discord: four campaigns,
+Kith is a scheduling system for **Kith.town**, a TTRPG Discord: four campaigns,
 a rotating cast, and the one-off game days in between. It replaces hand-managing all of it.
 
 Kith's own database is the source of truth. **Discord and Google Calendar are displays.**
@@ -208,7 +208,7 @@ one leak in through a component.
 ## Logo
 
 **There is no logo.** No mark exists in the repo or anywhere the author provided. The brand
-is the name, set in type: `Wordmark` renders "ORREY·OF WORLDS" in Space Grotesk 700,
+is the name, set in type: `Wordmark` renders "KITH·TOWN" in Space Grotesk 700,
 uppercase, tracked 0.14em, with the interpunct in blurple. The Discord bot avatar is
 "KI" in the same face. Nothing here was drawn or reconstructed. If a mark is commissioned,
 it replaces `Wordmark` and `assets/` gains its first file.
