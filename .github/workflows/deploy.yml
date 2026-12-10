@@ -134,6 +134,13 @@ jobs:
           OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
           KEYS: CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
         run: .github/scripts/op-env.sh
+      # The Worker's runtime secrets are edited in 1Password too: every
+      # jrvs-town-ci key named KITH_<NAME> becomes the Worker secret <NAME>.
+      - name: Sync Worker secrets from 1Password
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
+        run: .github/scripts/sync-worker-secrets.sh KITH_ --name kith
       - run: ./bin/deploy "$TARGET"
       # The deploy isn't done until the app answers. A failure here fails the
       # run, which alerts the channel and records a failed deployment, and

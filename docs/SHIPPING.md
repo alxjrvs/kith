@@ -75,7 +75,11 @@ These need repo admin, which an agent here doesn't have.
    that Environment) and the variable `OP_ENVIRONMENT_ID`, both set on the
    jrvs-town org. The `production` environment keeps the variable
    `HEALTH_URL=https://kith.town/healthz`. `.github/scripts/op-env.sh` loads
-   the values into a job, masked.
+   the values into a job, masked. The Worker's runtime secrets live there too,
+   prefixed `KITH_` (`KITH_DISCORD_BOT_TOKEN` is the Worker's
+   `DISCORD_BOT_TOKEN`); each deploy pushes them with
+   `.github/scripts/sync-worker-secrets.sh`. Edit them in 1Password, never with
+   `wrangler secret put`, or the next deploy overwrites the change.
 3. **Red-main alerts.** Add `SLACK_ALERTS_WEBHOOK_URL` to the `jrvs-town-ci`
    Environment. A Discord channel works: create a webhook on it and append
    `/slack` to its URL. Until then the workflow warns and stays green.
