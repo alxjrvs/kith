@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useInterestClaim, type Listing } from "../api.ts";
 import { GetJarvis } from "./GetJarvis.tsx";
+import { SubmitButton } from "./SubmitButton.tsx";
 
 /**
  * The fallback for somebody who fell off Discord sign-in: leave your Discord
@@ -44,9 +45,9 @@ export function InterestByName({ listing }: { listing: Pick<Listing, "kind" | "i
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="btn" disabled={claim.isPending || !name.trim()}>
+        <SubmitButton disabled={claim.isPending || !name.trim()}>
           Mark me
-        </button>
+        </SubmitButton>
       </div>
       {claim.error ? (
         <>

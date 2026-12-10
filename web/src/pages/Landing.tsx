@@ -6,6 +6,8 @@ import { Markdown } from "../markdown.tsx";
 import { signInHref } from "../signin.ts";
 import { Header } from "../components/Header.tsx";
 import { GameMarks } from "../components/GameMarks.tsx";
+import { Button } from "@srdtown/ui/react/button";
+import { JrvsWorksStamp } from "@srdtown/ui/react/jrvs-works-stamp";
 
 /** How long each game holds the screen before the next one comes in. */
 const HOLD_MS = 7000;
@@ -279,11 +281,13 @@ function Footer({ children, action, hint = true, marks }: { children?: ReactNode
       <div className="show-way-in">
         {marks}
         <div className="row" style={{ gap: 12 }}>
+          {/* The JRVS.works stamp, on the way-in row so the bar grows no taller. */}
+          <JrvsWorksStamp className="show-made" />
           {hint ? <span className="muted show-hint">Playing in one of these?</span> : null}
           {action ?? (
-            <a className="btn primary" href={signInHref()}>
+            <Button variant="primary" href={signInHref()}>
               Sign in with Discord
-            </a>
+            </Button>
           )}
         </div>
       </div>

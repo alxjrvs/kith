@@ -6,6 +6,14 @@ import { ToTable } from "../components/To.tsx";
 import { CMS_ADMIN } from "../components/EditInCms.tsx";
 import { useGameApp } from "../pwa.ts";
 import { GetJarvis } from "../components/GetJarvis.tsx";
+import { Button } from "@srdtown/ui/react/button";
+import { SubmitButton } from "../components/SubmitButton.tsx";
+import { Segmented } from "@srdtown/ui/react/segmented";
+
+const MODES = [
+  { value: "write", label: "Write" },
+  { value: "preview", label: "Preview" },
+] as const;
 
 /** A campaign's page, under its game's home base. */
 export function GameKnowledgePage() {
@@ -97,9 +105,9 @@ function KnowledgePage({ kind, id, slug, title }: { kind: string; id: string; sl
             Edit in the CMS ↗
           </a>
         ) : canEdit ? (
-          <button type="button" className="btn" onClick={() => setEditing(true)}>
+          <Button onClick={() => setEditing(true)}>
             Edit
-          </button>
+          </Button>
         ) : null}
       </div>
       <article className="panel">
@@ -155,14 +163,12 @@ function PageEditor({
           </select>
         </div>
       </div>
-      <div className="segmented" role="group" aria-label="Write or preview">
-        <button type="button" className="btn" aria-pressed={!preview} onClick={() => setPreview(false)}>
-          Write
-        </button>
-        <button type="button" className="btn" aria-pressed={preview} onClick={() => setPreview(true)}>
-          Preview
-        </button>
-      </div>
+      <Segmented
+        label="Write or preview"
+        options={MODES}
+        value={preview ? "preview" : "write"}
+        onChange={(event) => setPreview((event.currentTarget as HTMLElement & { value: string }).value === "preview")}
+      />
       {preview ? (
         <div className="panel">
           <div className="panel-body">
@@ -177,17 +183,16 @@ function PageEditor({
       )}
       {edits.putPage.error ? <p className="notice error">{edits.putPage.error.message}</p> : null}
       <div className="row">
-        <button type="submit" className="btn primary" disabled={edits.putPage.isPending}>
+        <SubmitButton variant="primary" disabled={edits.putPage.isPending}>
           Save the page
-        </button>
+        </SubmitButton>
         {isNew ? null : (
           <>
-            <button type="button" className="btn" onClick={done}>
+            <Button onClick={done}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn danger"
+            </Button>
+            <Button
+              variant="danger"
               style={{ marginLeft: "auto" }}
               onClick={() =>
                 edits.removePage.mutate(slug, {
@@ -199,7 +204,7 @@ function PageEditor({
               }
             >
               Delete the page
-            </button>
+            </Button>
           </>
         )}
       </div>

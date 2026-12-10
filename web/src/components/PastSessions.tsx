@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNameSession, type PastSession } from "../api.ts";
 import { onDay } from "../format.ts";
+import { Button } from "@srdtown/ui/react/button";
+import { SubmitButton } from "./SubmitButton.tsx";
 
 /** How many evenings show before "Show all". */
 const FIRST = 8;
@@ -26,9 +28,9 @@ export function PastSessions({ past, canName }: { past: PastSession[]; canName: 
       </ol>
       {past.length > FIRST ? (
         <div className="panel-body">
-          <button type="button" className="btn" onClick={() => setAll(!all)}>
+          <Button onClick={() => setAll(!all)}>
             {all ? "Show fewer" : `Show all ${past.length}`}
-          </button>
+          </Button>
         </div>
       ) : null}
     </section>
@@ -62,19 +64,17 @@ function PastRow({ session, canName }: { session: PastSession; canName: boolean 
             />
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <button type="submit" className="btn primary" disabled={name.isPending}>
+            <SubmitButton variant="primary" disabled={name.isPending}>
               Save
-            </button>
-            <button
-              type="button"
-              className="btn"
+            </SubmitButton>
+            <Button
               onClick={() => {
                 setDraft(session.title ?? "");
                 setEditing(false);
               }}
             >
               Cancel
-            </button>
+            </Button>
           </div>
           {name.isError ? <p className="notice error">{name.error.message}</p> : null}
         </form>
@@ -87,9 +87,8 @@ function PastRow({ session, canName }: { session: PastSession; canName: boolean 
       <span className="num muted past-date">{onDay(session.startsAt)}</span>
       <span className="past-title">{session.title ?? <span className="muted">No name yet</span>}</span>
       {canName ? (
-        <button
-          type="button"
-          className="btn past-name"
+        <Button
+          className="past-name"
           onClick={() => {
             name.reset();
             setDraft(session.title ?? "");
@@ -97,7 +96,7 @@ function PastRow({ session, canName }: { session: PastSession; canName: boolean 
           }}
         >
           {session.title ? "Rename" : "Name it"}
-        </button>
+        </Button>
       ) : null}
     </li>
   );

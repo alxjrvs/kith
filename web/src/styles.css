@@ -37,6 +37,34 @@
   --radius-sm: 6px;
   --gutter: 18px;
 
+  /*
+   * The kit's roles (@srdtown/ui reads only these), filled from the tokens
+   * above so its buttons, segments and footer wear Lantern.
+   */
+  --st-ground: var(--page);
+  --st-raised: var(--panel);
+  --st-sunken: var(--deep);
+  --st-overlay: rgb(12 10 9 / 0.7);
+  --st-line: var(--border);
+  --st-line-strong: var(--border-strong);
+  --st-ink: var(--text);
+  --st-ink-muted: var(--muted);
+  --st-ink-subtle: var(--muted);
+  --st-brand: var(--accent);
+  --st-on-brand: var(--on-accent);
+  --st-accent: var(--lead);
+  --st-danger: var(--out);
+  --st-on-danger: var(--on-accent);
+  --st-success: var(--in);
+  --st-warning: var(--maybe);
+  --st-focus: var(--accent);
+  --st-font-body: var(--font-body);
+  --st-font-display: var(--font-head);
+  --st-font-mono: var(--font-mono);
+  --st-text-sm: 13px;
+  --st-radius: var(--radius);
+  --st-radius-lg: var(--radius-lg);
+
   color-scheme: dark;
 }
 
@@ -105,11 +133,11 @@ img { max-width: 100%; }
  */
 .site-header.over { position: relative; z-index: 2; background: transparent; border-bottom-color: transparent; text-shadow: 0 1px 3px #000c, 0 2px 18px #000a, 0 0 42px #0008; }
 .site-header.over .site-nav a { color: var(--text); }
-.site-header.over .avatar, .site-header.over .btn { text-shadow: none; }
+.site-header.over .avatar, .site-header.over :is(.btn, st-button) { text-shadow: none; }
 /* On a phone: the wordmark and the avatar share the top line, the links run below. */
 @media (max-width: 640px) {
   .site-header { column-gap: 12px; }
-  .site-header > .avatar, .site-header > .btn { margin-left: auto; }
+  .site-header > .avatar, .site-header > :is(.btn, st-button) { margin-left: auto; }
   .site-nav { order: 3; flex-basis: 100%; }
   .site-nav a { min-height: 40px; }
 }
@@ -145,6 +173,25 @@ img { max-width: 100%; }
 /* Something that can't be taken back: an outline in red, never a red fill. */
 .btn.danger { border-color: color-mix(in srgb, var(--out) 70%, var(--border)); }
 .btn.danger:hover { border-color: var(--out); color: #fff; }
+/*
+ * The kit's button (<st-button>) in Lantern: the same face as .btn. .btn stays
+ * on router links, the game marks, the evening answer (pressed buttons) and the
+ * CMS link (which needs noreferrer). Its look lives on ::part(control).
+ */
+st-button::part(control) { padding: 0 16px; font-size: 13px; }
+st-button:not([disabled])::part(control):hover { border-color: var(--text); }
+st-button:not([disabled])[variant="primary"]::part(control):hover { border-color: var(--accent); }
+st-button[size="sm"]::part(control) { min-height: 32px; padding: 0 10px; }
+st-button.big::part(control) { min-height: 56px; padding: 0 28px; font-size: 16px; font-weight: 700; }
+st-button[variant="danger"]::part(control) { background: var(--panel); border-color: color-mix(in srgb, var(--out) 70%, var(--border)); color: var(--text); }
+st-button:not([disabled])[variant="danger"]::part(control):hover { border-color: var(--out); color: #fff; }
+/* The one red fill on the site: stopping the game. */
+st-button.stop-confirm::part(control) { background: #c8322a; border-color: #c8322a; color: #fff; }
+st-button:not([disabled]).stop-confirm::part(control):hover { filter: brightness(1.1); border-color: #c8322a; color: #fff; }
+/* Picking a view: the kit's segmented control, its picked option lit in ember. */
+st-segmented { --st-raised: var(--accent); --st-ink: var(--on-accent); --st-focus: var(--text); }
+st-segmented::part(option) { font-size: 13px; }
+/* Answering for an evening: three buttons, each saved the moment it is pressed. */
 .segmented { display: inline-flex; flex-wrap: wrap; }
 .segmented .btn { border-radius: 0; }
 .segmented .btn + .btn { border-left-width: 0; }
@@ -224,7 +271,7 @@ label.row:has(> input[type="checkbox"]) { min-height: 44px; cursor: pointer; }
 .splash .hero { position: absolute; inset: 0; background-size: cover; background-position: center right; }
 .splash header:not(.site-header), .splash main, .show-top, .show-slide-words { text-shadow: 0 1px 3px #000c, 0 2px 18px #000a, 0 0 42px #0008; }
 /* The picture is shown whole, so the words carry their own soft shadow, and controls keep their own faces. */
-.splash .btn, .splash .chip, .splash .pill, .splash .panel, .show-slide-words :is(.btn, .chip, .pill) { text-shadow: none; }
+.splash :is(.btn, st-button), .splash .chip, .splash .pill, .splash .panel, .show-slide-words :is(.btn, st-button, .chip, .pill) { text-shadow: none; }
 .splash main > .label, .show-slide-words > .label { color: var(--text); }
 /*
  * Over a picture the words sit on a frosted card: the art behind them blurs and
@@ -330,7 +377,7 @@ label.row:has(> input[type="checkbox"]) { min-height: 44px; cursor: pointer; }
   /* On a phone a game's chips sit above the way in and stretch to fill each row. */
   .hero-way-in { width: 100%; }
   .hero-way-in > * { flex: 1 1 auto; }
-  .hero-way-in .btn { flex: 1 1 auto; justify-content: center; }
+  .hero-way-in :is(.btn, st-button) { flex: 1 1 auto; justify-content: center; }
   .hero-actions > .game-marks, .show-way-in > .game-marks { width: 100%; }
   .game-marks > :is(.chip, .btn) { flex: 1 1 auto; justify-content: center; }
   /* Its chips and the way in take two or three rows down there: keep the words above them. */
@@ -430,7 +477,7 @@ html.no-scroll, html.no-scroll body { overflow: hidden; height: 100%; }
   .show-dots { justify-content: center; }
   .show-mark { right: -15%; top: 30%; width: 90vw; opacity: 0.2; }
   .show-hint { display: none; }
-  .show-bottom .btn { flex: 1; justify-content: center; }
+  .show-bottom :is(.btn, st-button) { flex: 1; justify-content: center; }
   /* The words grow up from the bottom; a long description would climb under the header. */
   .show-pitch { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 }
@@ -487,8 +534,6 @@ html.no-scroll, html.no-scroll body { overflow: hidden; height: 100%; }
 .stop-dialog::backdrop { background: rgb(12 10 9 / 0.7); }
 .stop-dialog h2 { margin: 0; font-family: var(--font-head); }
 .stop-dialog p { margin: 0; line-height: 1.5; }
-.btn.stop-confirm { background: #c8322a; border-color: #c8322a; color: #fff; }
-.btn.stop-confirm:hover { filter: brightness(1.1); color: #fff; }
 /*
  * On a phone the page runs the full width under it, so the sign is the octagon
  * alone: still the one red thing in the corner, without sitting on the buttons
@@ -499,8 +544,8 @@ html.no-scroll, html.no-scroll body { overflow: hidden; height: 100%; }
   .stop-sign .stop-octagon { width: 40px; height: 40px; }
   .stop-sign .stop-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* Room under the last panel, so the stop sign never sits on top of it. */
-body:has(.stop-sign) main.page { padding-bottom: 96px; }
+/* Room under the footer, so the stop sign never sits on its stamp or the last panel. */
+body:has(.stop-sign) st-footer.site-footer::part(footer) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 /* The rules: numbered, each with its own heading. */
 .rules { margin: 0; padding: 0; list-style: none; counter-reset: rule; display: flex; flex-direction: column; gap: 28px; }
@@ -518,7 +563,8 @@ body:has(.stop-sign) main.page { padding-bottom: 96px; }
 .past-session:last-child { border-bottom: 0; }
 .past-date { flex: 0 0 auto; min-width: 9.5em; font-size: 13px; }
 .past-title { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
-.past-name { flex: 0 0 auto; min-height: 36px; padding: 0 12px; font-size: 13px; }
+.past-name { flex: 0 0 auto; }
+.past-name::part(control) { min-height: 36px; padding: 0 12px; }
 .past-edit { flex: 1 1 100%; align-items: flex-end; gap: 8px; }
 
 /* The fallback under the signup buttons when somebody fell off sign-in: one
@@ -529,7 +575,7 @@ body:has(.stop-sign) main.page { padding-bottom: 96px; }
   flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--border-strong);
   border-radius: var(--radius); background: var(--deep); color: var(--text); font: inherit;
 }
-.interest-by-name .btn { white-space: nowrap; }
+.interest-by-name st-button { white-space: nowrap; }
 .error-text { color: var(--out); margin: 0; }
 /* With the fallback showing, the pitch steps aside so a no-scroll slide still fits. */
 .show-slide-words:has(.interest-by-name) .show-pitch { display: none; }
@@ -537,3 +583,17 @@ body:has(.stop-sign) main.page { padding-bottom: 96px; }
 /* "Something broken? Text … to get Jarvis" on every error (GetJarvis.tsx). */
 .get-jarvis { margin: 8px 0 0; font-size: 14px; }
 .notice.error > p { margin: 0; }
+
+/*
+ * The site footer (st-footer from the kit): Kith's links and the JRVS.works
+ * stamp on one slim line, no taller than the links themselves.
+ */
+st-footer.site-footer { --st-sunken: var(--panel); --st-line: var(--deep); --st-footer-width: 1084px; --st-tap: 52px; }
+st-footer.site-footer::part(footer) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 22px; padding-block: 0; }
+st-footer.site-footer::part(note) { display: none; }
+st-footer.site-footer::part(stamps) { margin-left: auto; }
+st-footer.site-footer :is(a) { font-size: 13px; color: var(--muted); }
+/* In the slideshow's bottom bar the stamp sits on the way-in row, shorter than its button. */
+st-jrvs-works-stamp.show-made { height: 24px; margin-right: 8px; color: var(--text); }
+/* The one-screen slideshow carries the stamp in its own bottom bar instead. */
+html.no-scroll st-footer.site-footer, body:has(.show) st-footer.site-footer { display: none; }

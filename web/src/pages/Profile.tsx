@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, useMe } from "../api.ts";
 import { initials } from "../format.ts";
 import { signInHref } from "../signin.ts";
+import { Button } from "@srdtown/ui/react/button";
+import { SubmitButton } from "../components/SubmitButton.tsx";
 
 export function Profile() {
   const me = useMe();
@@ -21,9 +23,9 @@ export function Profile() {
         {remove.data ? <p className="notice">{remove.data.said}</p> : null}
         <p className="muted">Sign in to see your games and what Kith keeps about you.</p>
         <div className="row">
-          <a className="btn primary" href={signInHref()}>
+          <Button variant="primary" href={signInHref()}>
             Sign in with Discord
-          </a>
+          </Button>
         </div>
       </main>
     );
@@ -51,23 +53,23 @@ export function Profile() {
           </p>
           <div className="row">
             <form method="post" action="/console/logout">
-              <button type="submit" className="btn">
+              <SubmitButton>
                 Sign out
-              </button>
+              </SubmitButton>
             </form>
             {confirming ? (
               <>
-                <button type="button" className="btn danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
+                <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
                   Yes, delete everything Kith holds about me
-                </button>
-                <button type="button" className="btn" onClick={() => setConfirming(false)}>
+                </Button>
+                <Button onClick={() => setConfirming(false)}>
                   Keep it
-                </button>
+                </Button>
               </>
             ) : (
-              <button type="button" className="btn" onClick={() => setConfirming(true)}>
+              <Button onClick={() => setConfirming(true)}>
                 Delete my data
-              </button>
+              </Button>
             )}
           </div>
           {remove.error ? <p className="notice error">{remove.error.message}</p> : null}

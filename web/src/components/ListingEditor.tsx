@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useListingEdit, type Listing, type Visibility } from "../api.ts";
 import { EditInCms } from "./EditInCms.tsx";
+import { SubmitButton } from "./SubmitButton.tsx";
 
 /**
  * What organisers see at the foot of a game's page. A campaign's words are written in
@@ -36,9 +37,9 @@ function VisibilityEditor({ listing }: { listing: Listing }) {
               <option value="organisers">Organisers only</option>
             </select>
           </div>
-          <button type="submit" className="btn primary" disabled={edit.isPending}>
+          <SubmitButton variant="primary" disabled={edit.isPending}>
             Save
-          </button>
+          </SubmitButton>
         </div>
         {edit.error ? <p className="notice error">{edit.error.message}</p> : null}
       </div>
@@ -97,9 +98,9 @@ function DayListingEditor({ listing }: { listing: Listing }) {
         </div>
         {edit.error ? <p className="notice error">{edit.error.message}</p> : null}
         <div className="row">
-          <button type="submit" className="btn primary" disabled={edit.isPending}>
+          <SubmitButton variant="primary" disabled={edit.isPending}>
             Save the listing
-          </button>
+          </SubmitButton>
         </div>
       </div>
     </form>
