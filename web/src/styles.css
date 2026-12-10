@@ -179,7 +179,7 @@ img { max-width: 100%; }
  * CMS link (which needs noreferrer). Its look lives on ::part(control).
  */
 st-button::part(control) { padding: 0 16px; font-size: 13px; }
-st-button:not([disabled])::part(control):hover { border-color: var(--text); }
+st-button:not([disabled]):not([pressed])::part(control):hover { border-color: var(--text); }
 st-button:not([disabled])[variant="primary"]::part(control):hover { border-color: var(--accent); }
 st-button[size="sm"]::part(control) { min-height: 32px; padding: 0 10px; }
 st-button.big::part(control) { min-height: 56px; padding: 0 28px; font-size: 16px; font-weight: 700; }
@@ -193,11 +193,12 @@ st-segmented { --st-raised: var(--accent); --st-ink: var(--on-accent); --st-focu
 st-segmented::part(option) { font-size: 13px; }
 /* Answering for an evening: three buttons, each saved the moment it is pressed. */
 .segmented { display: inline-flex; flex-wrap: wrap; }
-.segmented .btn { border-radius: 0; }
-.segmented .btn + .btn { border-left-width: 0; }
-.segmented .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
-.segmented .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-.segmented .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Your In / Maybe / Out: kit toggle buttons joined into one bar. Each saves on click,
+ * so it is not st-segmented (a radio group saves on every arrow key). */
+.segmented st-button::part(control) { border-radius: 0; }
+.segmented st-button + st-button::part(control) { border-left-width: 0; }
+.segmented st-button:first-child::part(control) { border-radius: var(--radius) 0 0 var(--radius); }
+.segmented st-button:last-child::part(control) { border-radius: 0 var(--radius) var(--radius) 0; }
 
 /* Panels */
 .panel { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); }

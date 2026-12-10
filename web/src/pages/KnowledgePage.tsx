@@ -101,9 +101,9 @@ function KnowledgePage({ kind, id, slug, title }: { kind: string; id: string; sl
           </span>
         </div>
         {canEdit && inCms ? (
-          <a className="btn" href={`${CMS_ADMIN}/content/pages`} target="_blank" rel="noopener noreferrer">
+          <Button href={`${CMS_ADMIN}/content/pages`} target="_blank" rel="noopener noreferrer">
             Edit in the CMS ↗
-          </a>
+          </Button>
         ) : canEdit ? (
           <Button onClick={() => setEditing(true)}>
             Edit
