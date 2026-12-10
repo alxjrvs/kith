@@ -1,52 +1,44 @@
+# The three required checks, shared across JRVS.works: Test, Audit and Review,
+# from https://github.com/jrvs-works/ci (pinned @v1). GitHub shows them as
+# "test / Test", "audit / Audit" and "review / Review"; the ruleset on main
+# requires those three. Deploy runs when this workflow ("CI") passes on main,
+# and a push runs all three jobs, so a green CI means all three passed.
+#
+# - Test: typecheck, tests (which build the site) and the kith-cms build, which
+#   deploys from main too. The Workers test pool and Astro run under Node 22.
+# - Audit: `bun audit`, failing only on advisories at high or above that a
+#   change adds. The weekly run reports everything as "Audit (full)". Accept
+#   one in .github/audit-allow.txt with a "# reason", through a PR.
+# - Review: every new commit carries a passing review stamp for its exact
+#   diff, written by `bun review-stamp stamp pass` after /code-review. No model
+#   runs here.
 name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  schedule:
+    - cron: "23 13 * * 1" # weekly full audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      # The Workers test pool runs under Node, so Node stays on the runner.
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - run: bun install --frozen-lockfile
-      - run: bun run typecheck
-      - run: bun run test
-
-  build-web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      # Astro (kith-cms's build) runs under Node 22.
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - run: bun install --frozen-lockfile
-      - run: bun run build
-      # kith-cms (cms/, EmDash): it deploys from main too, so it must build here.
-      - run: bun run build:cms
-
-  # The one "CI" check (factory:repo-ruleset): it fails if any job it needs
-  # failed or was cancelled, and runs with if: always() so a failed dependency
-  # can't leave it pending. Deploy keys on this workflow's run, and the ruleset
-  # requires this job. List every job in `needs`.
-  ci:
-    name: CI
-    if: always()
-    needs: [check, build-web]
-    runs-on: ubuntu-latest
-    steps:
-      - name: All required jobs passed
-        run: |
-          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false" ]
+  test:
+    if: github.event_name != 'schedule'
+    uses: jrvs-works/ci/.github/workflows/test.yml@v1
+    with:
+      bun-version: 1.4.4
+      node-version: "22"
+      run: bun run typecheck && bun run test && bun run build:cms
+  audit:
+    uses: jrvs-works/ci/.github/workflows/audit.yml@v1
+    with:
+      bun-version: 1.4.4
+  review:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    uses: jrvs-works/ci/.github/workflows/review.yml@v1

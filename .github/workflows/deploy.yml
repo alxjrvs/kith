@@ -1,10 +1,10 @@
-# Deploys main to production once CI, Audit and Review all pass on the same
-# commit, then tags it as a release (factory:repo-ruleset, --deploy production).
+# Deploys main to production once CI passes, then tags it as a release
+# (factory:repo-ruleset, --deploy production).
 #
-# It runs after the CI workflow finishes on main, waits for Audit and Review on
-# the same commit, and skips a commit that is no longer main's head, so a slow
-# run can't roll production back. A red CI, Audit or Review deploys nothing.
-# If the gate times out waiting (a slow Audit), re-run this run. There is no
+# It runs after the CI workflow finishes on main. CI holds all three required
+# checks (Test, Audit and Review, from jrvs-works/ci), so a green CI means all
+# three passed on that commit. It skips a commit that is no longer main's head,
+# so a slow run can't roll production back. A red CI deploys nothing. There is no
 # manual trigger: nothing deploys red, by hand or not. To redeploy, re-run the
 # last green Deploy run.
 #
@@ -52,24 +52,6 @@ jobs:
           elif grep -q "HTTP 404" err; then echo "::notice title=Deploy::No bin/deploy on $SHA yet, so nothing deploys."; exit 0
           else echo "::error title=Deploy::Couldn't tell whether $SHA has bin/deploy: $(cat err)"; exit 1; fi
           echo ready=true >> "$GITHUB_OUTPUT"
-      - name: Audit and Review passed on the same commit
-        if: steps.ready.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          for check in Audit Review; do
-            for _ in $(seq 1 45); do
-              state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?check_name=$check" \
-                --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status) \(.conclusion)"')
-              case "$state" in
-                "completed success") continue 2 ;;
-                completed*) echo "::error title=$check::$check is ${state#completed } on $SHA; nothing deploys"; exit 1 ;;
-              esac
-              sleep 20
-            done
-            echo "::error title=$check::$check didn't finish on $SHA within 15 minutes"; exit 1
-          done
       - id: head
         name: Still main's head
         if: steps.ready.outputs.ready == 'true'
@@ -93,7 +75,7 @@ jobs:
       checks: read
       actions: write # to cancel a superseded run
     # One deploy at a time per environment. It is on this job, not the workflow,
-    # so a gate still waiting on Audit never holds the queue.
+    # so a gate never holds the queue.
     concurrency:
       group: deploy-production
       cancel-in-progress: false

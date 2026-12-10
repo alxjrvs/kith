@@ -38,6 +38,7 @@
     "@cloudflare/workers-types": "^5.20260911.1",
     "@types/node": "^24.13.4",
     "drizzle-kit": "^0.31.10",
+    "jrvs-works-ci": "github:jrvs-works/ci#v1",
     "typescript": "^5.9.0",
     "vitest": "^4.1.11",
     "wrangler": "^4.131.1"

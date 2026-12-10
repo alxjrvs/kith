@@ -1,4 +1,4 @@
-# Posts one Slack message when CI, Audit, Review or Deploy goes red on main, and
+# Posts one Slack message when CI (Test, Audit, Review) or Deploy goes red on main, and
 # nothing when they pass. The GitHub Slack app's workflow subscription can't
 # filter by result, so subscribing it posts a green check for every run; this
 # replaces that with red only.
@@ -12,7 +12,7 @@ name: Notify red
 on:
   workflow_run:
     # The workflows' names, not their jobs': rename to match this repo's.
-    workflows: [CI, Audit, Review, Deploy]
+    workflows: [CI, Deploy]
     types: [completed]
     branches: [main] # the main branch: replace when it is not main
 
@@ -22,10 +22,9 @@ permissions: {}
 jobs:
   notify:
     # Only main's own runs: a PR's red runs belong to its author, not the channel.
-    # CI, Audit and Review run on push; Deploy runs on workflow_run (after CI).
+    # CI runs on push; Deploy runs on workflow_run (after CI).
     # failure and timed_out are red; cancelled and skipped (a superseded run, a
-    # deploy gate skipping green) are not. A red Audit or Review also fails
-    # Deploy's gate, so that commit posts twice: the check, then Deploy.
+    # deploy gate skipping green) are not.
     if: >-
       (github.event.workflow_run.event == 'push' ||
        github.event.workflow_run.event == 'workflow_run') &&
