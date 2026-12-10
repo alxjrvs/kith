@@ -44,6 +44,8 @@ rules that are easy to violate by accident.
 - **Test games never reach prod.** A campaign or game marked `staging` posts only to the
   Staging channels, stays off Google and server-wide events, and is organisers-only on the
   site. Every read of the scheduling channel goes through `src/projection/staging.ts`.
+- **No needless scrolling** (Jrvs): a page scrolls only when its content demands it. On a short page
+  the footer sits at the foot of the screen (`#root` is a screen-tall column), in the flow, never fixed.
 - Every component id goes through `src/discord/custom-id.ts`. Unknown ids must degrade to
   the retired-post response, never to "interaction failed".
 
