@@ -55,10 +55,10 @@ not start until a fallback is chosen.
 
 ```bash
 bun run db:migrate:remote                       # users, settings, jobs
-npx wrangler queues create kith-outbox
-npx wrangler queues create kith-outbox-dlq
+bunx wrangler queues create kith-outbox
+bunx wrangler queues create kith-outbox-dlq
 for s in DISCORD_APPLICATION_ID DISCORD_PUBLIC_KEY DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET; do
-  op run --env-file=.env.op -- sh -c "printenv $s | npx wrangler secret put $s"
+  op run --env-file=.env.op -- sh -c "printenv $s | bunx wrangler secret put $s"
 done
 bun run deploy
 ```
@@ -122,7 +122,7 @@ OAuth2 → Reset Secret. Store both in 1Password, then:
 
 ```bash
 for s in DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET; do
-  op run --env-file=.env.op -- sh -c "printenv $s | npx wrangler secret put $s"
+  op run --env-file=.env.op -- sh -c "printenv $s | bunx wrangler secret put $s"
 done
 ```
 
@@ -134,7 +134,7 @@ stops working.
 ```bash
 op run --env-file=.env.op -- node --experimental-strip-types scripts/adopt-ids.ts \
   --sql --scheduling-channel <id> --timezone America/New_York > ops/seed.sql
-npx wrangler d1 execute orrey --remote --file ops/seed.sql
+bunx wrangler d1 execute orrey --remote --file ops/seed.sql
 ```
 
 **h. Link the privacy policy.** Portal → General Information → Privacy Policy
@@ -148,7 +148,7 @@ op run --env-file=.env.op -- node --experimental-strip-types scripts/smoke-post.
 
 1. Click **Ping**. The message rewrites itself with `1 click, last by <you>` and
    an as-of line. That is a verified interaction → `SessionLock` → D1 → `UPDATE_MESSAGE`.
-2. Confirm the row: `npx wrangler d1 execute orrey --remote --command "select * from settings where key like 'smoke:%'"`
+2. Confirm the row: `bunx wrangler d1 execute orrey --remote --command "select * from settings where key like 'smoke:%'"`
    and `… "select discord_id, username from users"`.
 3. Wait 15+ minutes. Click again. It must rewrite again — the token lifetime is moot.
 4. Click a Hermuz-era button if any survived step 4e: "this post is retired".
@@ -160,7 +160,7 @@ is an ordinary message.
 
 ## 6. Retire the hermuz Worker
 
-Only after step 5 passes. `npx wrangler delete --name hermuz`, and delete the
+Only after step 5 passes. `bunx wrangler delete --name hermuz`, and delete the
 `hermuz` D1 from the dashboard (it is empty). The repo stays, archived.
 
 ## If something goes wrong after 4b
