@@ -277,7 +277,7 @@ day — signups with their waitlist positions, the seating state from the #40
 lifecycle, capacity from the game for a `single` day, and for a `multi` day the
 tables recorded afterwards from `attendance.tables_played` (#39).
 
-The CHECK constraint from `CLAUDE.md` shows through here, and this is the first
+The CHECK constraint from `AGENTS.md` shows through here, and this is the first
 screen where a reader can see it: signups hang off the game day, attendance hangs
 off the session the day owns, and they are two different lists of people. The
 page reads each from its own place and shows both rather than merging them into

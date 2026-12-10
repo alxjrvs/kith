@@ -9,7 +9,7 @@ import { db, schema } from "../db/index.ts";
  * that is worth saying out loud because the plan for this slice assumed one: it
  * expected `signups.target_type` to be widened from `campaign_forming` to
  * include `game_day`, which on SQLite means rebuilding the table that carries
- * `signups_target_ck` — the CHECK enforcing `CLAUDE.md`'s "signups attach to
+ * `signups_target_ck` — the CHECK enforcing `AGENTS.md`'s "signups attach to
  * campaigns at formation and to game days — never to an individual session".
  *
  * Phase 2 saw that coming and wrote both values into the constraint on the day

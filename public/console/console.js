@@ -1100,7 +1100,7 @@ function hours(seconds) {
  * What a blank quorum means for *this* campaign, which is not one thing.
  *
  * `isUnanimous` wants a campaign past FORMING **and** somebody on the roster.
- * This reports the rule rather than applying it (CLAUDE.md: nothing may decide
+ * This reports the rule rather than applying it (AGENTS.md: nothing may decide
  * it a second way) — and when the rule does not hold it says which condition
  * is missing.
  */

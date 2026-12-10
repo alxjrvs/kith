@@ -515,7 +515,7 @@ function unixNow(): number {
 
 /**
  * What a view is of, as `page_views` names it, or undefined for a page this
- * viewer can't see. Test games are never counted (CLAUDE.md: they never reach
+ * viewer can't see. Test games are never counted (AGENTS.md: they never reach
  * prod), so an organiser trying one out doesn't show up as a visit.
  */
 async function viewTarget(env: Env, input: Record<string, unknown>, viewer: Viewer): Promise<string | undefined> {

@@ -12,7 +12,7 @@ import { claimSeat, withdraw } from "../src/game-days/signups.ts";
 /**
  * The game day's page.
  *
- * The claim it exists to hold up is the CHECK constraint from `CLAUDE.md`, and
+ * The claim it exists to hold up is the CHECK constraint from `AGENTS.md`, and
  * this is the first screen anybody could see it on: signups hang off the **day**
  * and attendance hangs off the **session** the day owns. They are two different
  * lists of people, and this page shows them as two.

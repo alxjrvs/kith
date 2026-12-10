@@ -61,7 +61,7 @@ No PR lands, bottom or not, until all four hold:
   in a reply. Red findings are never optional. Then stamp the branch's own
   commits: `node .github/scripts/review-stamp.mjs stamp pass --base <parent branch>`.
   A restack that only moves lines keeps the stamp; any edit needs a new review.
-- **The invariants in CLAUDE.md**, checked against this diff by name — not "looks
+- **The invariants in AGENTS.md**, checked against this diff by name — not "looks
   fine". The ones phase 1 can actually break:
   - no `PATCH /channels/:id/messages/:id`; the only rewrite is `UPDATE_MESSAGE`
     (type 7) answering a click from that message

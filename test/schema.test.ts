@@ -191,7 +191,7 @@ describe("games and cadence", () => {
 
 /**
  * The roster, the signup and the log. Only one of these is a rule the schema
- * enforces rather than a table it holds — but it is the rule CLAUDE.md names,
+ * enforces rather than a table it holds — but it is the rule AGENTS.md names,
  * so it is worth proving against the database rather than against TypeScript.
  */
 describe("the roster, the signup and the log", () => {

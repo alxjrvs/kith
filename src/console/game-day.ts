@@ -17,7 +17,7 @@ import type { RosterEntry } from "./session-detail.ts";
  * One game day, as the console shows it — the campaign page's shape applied to
  * a day.
  *
- * The thing this page has to get right is a constraint from `CLAUDE.md`, and it
+ * The thing this page has to get right is a constraint from `AGENTS.md`, and it
  * is the first screen where anybody can actually see it: **signups attach to
  * game days and attendance attaches to the session the day owns. They are two
  * different lists of people.** Somebody can hold a seat and never turn up;

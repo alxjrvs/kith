@@ -165,7 +165,7 @@ character_name, keyed on the pair), `signups` (target_type, target_id, user_id,
 state, position, character_name) and `audit_log` (actor, action, target_type,
 target_id, before/after as JSON, created_at).
 
-The CHECK is the one CLAUDE.md names: `target_type IN ('campaign_forming',
+The CHECK is the one AGENTS.md names: `target_type IN ('campaign_forming',
 'game_day')`. Both values, though phase 2 only writes the first — the constraint
 *is* the invariant, and a constraint that has to be widened later is one someone
 widens without thinking. There is no `session` value to reject because there is

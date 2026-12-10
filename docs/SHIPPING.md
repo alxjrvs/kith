@@ -3,7 +3,7 @@
 How a change gets from a commit to kith.town. Kith follows The Gnar's
 `factory:repo-ruleset` ([TheGnarCo/agent-skills](https://github.com/TheGnarCo/agent-skills/tree/main/factory/skills/repo-ruleset))
 with **merge `pr`** and **deploy `production`**. The `## Shipping` block in
-`CLAUDE.md` is the short version and wins where the two differ.
+`AGENTS.md` is the short version and wins where the two differ.
 
 ## The path
 
