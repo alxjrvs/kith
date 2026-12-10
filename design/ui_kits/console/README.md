@@ -4,7 +4,7 @@ The web surface. Discord is where players answer; the console is where the organ
 form-shaped work a slash command models badly. Keeping administration here is what holds
 the Discord command list to four.
 
-**This is a new design, not a recreation.** `jrvs-town/kith` is at phase 0 and ships only a
+**This is a new design, not a recreation.** `jrvs-works/kith` is at phase 0 and ships only a
 holding page (`public/index.html`); the console lands in phase 2. Every screen here is
 drawn to the specification (issue #1) and the domain model in `src/db/schema.ts`.
 

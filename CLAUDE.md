@@ -1,6 +1,6 @@
 # Working in this repo
 
-Read [issue #1](https://github.com/jrvs-town/kith/issues/1) first. It is the specification,
+Read [issue #1](https://github.com/jrvs-works/kith/issues/1) first. It is the specification,
 and the phase epics below it are the ordered work. This file is the short version of the
 rules that are easy to violate by accident.
 
