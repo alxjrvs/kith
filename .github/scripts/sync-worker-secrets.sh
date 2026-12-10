@@ -29,7 +29,8 @@ op run --no-masking --environment "$OP_ENVIRONMENT_ID" -- node -e '
     }
   require("fs").writeFileSync(process.argv[1], JSON.stringify(out));
 ' "$file"
-names="$(node -e 'console.log(Object.keys(require(process.argv[1])).sort().join(" "))' "$file")"
+# Read it as JSON: require() would parse the extension-less temp file as JavaScript.
+names="$(node -e 'const fs = require("fs"); console.log(Object.keys(JSON.parse(fs.readFileSync(process.argv[1], "utf8"))).sort().join(" "))' "$file")"
 if [ -z "$names" ]; then
   echo "::warning title=Worker secrets::No ${prefix}* keys in the 1Password Environment, so the Worker keeps the secrets it has."
   exit 0
