@@ -45,7 +45,7 @@ function event(over: Partial<CalendarEvent> = {}): CalendarEvent {
     location: "The Wreck",
     start: { dateTime: new Date(START * 1000).toISOString() },
     end: { dateTime: new Date((START + 4 * 3600) * 1000).toISOString() },
-    extendedProperties: { private: { orreySessionId: SESSION_ID } },
+    extendedProperties: { private: { kithSessionId: SESSION_ID } },
     ...over,
   };
 }

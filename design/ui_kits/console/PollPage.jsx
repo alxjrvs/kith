@@ -1,7 +1,7 @@
-const {Panel,Button,Pill,Select,Field,Checkbox,Tag,DataTable,Cell}=window.OrreyDesignSystem_4c8cbd;
+const {Panel,Button,Pill,Select,Field,Checkbox,Tag,DataTable,Cell}=window.KithDesignSystem_4c8cbd;
 
 function PollPage(){
-  const p=window.ORREY.poll;
+  const p=window.KITH.poll;
   const [picked,setPicked]=React.useState(p.dates.filter(d=>d.winning).map(d=>d.date));
   const toggle=d=>setPicked(s=>s.includes(d)?s.filter(x=>x!==d):[...s,d]);
   const max=Math.max(...p.dates.map(d=>d.count));

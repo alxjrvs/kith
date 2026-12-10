@@ -23,12 +23,12 @@ describe("service-account JWT", () => {
   it("is RS256 over the claims Google expects, verifiable with the public key", async () => {
     const { pem, publicKey } = await testKey();
     const now = 1_800_000_000;
-    const jwt = await signJwt({ clientEmail: "orrey@example.iam.gserviceaccount.com", privateKey: pem }, [CALENDAR_SCOPE], now);
+    const jwt = await signJwt({ clientEmail: "kith@example.iam.gserviceaccount.com", privateKey: pem }, [CALENDAR_SCOPE], now);
 
     const [header, claims, signature] = jwt.split(".") as [string, string, string];
     expect(decode(header)).toEqual({ alg: "RS256", typ: "JWT" });
     expect(decode(claims)).toEqual({
-      iss: "orrey@example.iam.gserviceaccount.com",
+      iss: "kith@example.iam.gserviceaccount.com",
       scope: CALENDAR_SCOPE,
       aud: "https://oauth2.googleapis.com/token",
       iat: now,

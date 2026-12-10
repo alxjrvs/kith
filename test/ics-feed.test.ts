@@ -18,7 +18,7 @@ const app = createApp();
 const START = Math.floor(Date.parse("2026-09-20T18:00:00Z") / 1000);
 
 function get(path: string) {
-  return app.fetch(new Request(`https://orrey.test${path}`), env as never);
+  return app.fetch(new Request(`https://kith.test${path}`), env as never);
 }
 
 async function person(id: string, token: string) {
@@ -103,7 +103,7 @@ describe("the refusal", () => {
     // The console's session middleware would 401 this. These routes sit above
     // it on purpose: a calendar client cannot log in.
     const res = await app.fetch(
-      new Request("https://orrey.test/ics/tok-ada/all.ics", { headers: { cookie: "nonsense=1" } }),
+      new Request("https://kith.test/ics/tok-ada/all.ics", { headers: { cookie: "nonsense=1" } }),
       env as never,
     );
 

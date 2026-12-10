@@ -1,4 +1,4 @@
-One-line: the body of every Orrey post — attendance, signup, date poll, notice, recap.
+One-line: the body of every Kith post — attendance, signup, date poll, notice, recap.
 
 ```jsx
 <DiscordEmbed color="var(--campaign-1)"

@@ -191,8 +191,10 @@ export function eventBody(
     start: { dateTime: isoOf(session.startsAt), timeZone: "UTC" },
     end: { dateTime: isoOf(session.endsAt), timeZone: "UTC" },
     extendedProperties: {
-      // Named for the product's old name and kept: existing events carry these keys.
-      private: { orreySessionId: session.id, orreyFingerprint: fingerprint },
+      // Events written before the rename carry `orreySessionId` and
+      // `orreyFingerprint` (Orrey is the product's old name) until Kith next
+      // rewrites them; `sessionIdOf` reads both names.
+      private: { kithSessionId: session.id, kithFingerprint: fingerprint },
     },
   };
 }

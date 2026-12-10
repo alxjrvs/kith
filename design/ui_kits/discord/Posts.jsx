@@ -1,4 +1,4 @@
-const {DiscordMessage,DiscordEmbed,DiscordButtonRow,DiscordSelect,EphemeralNote}=window.OrreyDesignSystem_4c8cbd;
+const {DiscordMessage,DiscordEmbed,DiscordButtonRow,DiscordSelect,EphemeralNote}=window.KithDesignSystem_4c8cbd;
 
 function names(list){return list.length?list.join(', '):'—';}
 
@@ -92,7 +92,7 @@ function JeopardyNotice(){
 
 function UpcomingReply(){
   return (
-    <DiscordMessage author="Orrey" timestamp="Today at 20:31">
+    <DiscordMessage author="Kith" timestamp="Today at 20:31">
       <EphemeralNote>
         <DiscordEmbed color="var(--signal-500)"
           title="Upcoming — for you"
@@ -110,7 +110,7 @@ function UpcomingReply(){
 
 function RetiredPost(){
   return (
-    <DiscordMessage author="Orrey" timestamp="Today at 20:33">
+    <DiscordMessage author="Kith" timestamp="Today at 20:33">
       <EphemeralNote>
         <div style={{fontSize:15,color:'var(--discord-text)',marginTop:6}}>
           This post is retired — its buttons no longer do anything. Try <code style={{background:'#1e1f22',

@@ -1,6 +1,6 @@
 # Phase 4 as a stack
 
-The plan for cutting [#6](https://github.com/alxjrvs/orrey/issues/6) — issues
+The plan for cutting [#6](https://github.com/jrvs-works/kith-town/issues/6) — issues
 #34–#38 — as seventeen stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -151,7 +151,7 @@ of them.
 
 `escapeMarkdown` moves out of `src/attendance/render.ts` into
 `src/discord/markdown.ts` and both renderers import it. A poll's title and a
-campaign's name are somebody else's text on a post Orrey can never edit.
+campaign's name are somebody else's text on a post Kith can never edit.
 
 Nothing sends this yet — that is the next PR — so the renderer is reviewable as
 one idea, exactly as `p1/5-attendance-render` was.
@@ -306,7 +306,7 @@ naming the tallies and asking the organiser to canonise. It never touches the
 poll post: there is nothing to edit, and no code path here that could.
 
 Which leaves the other half. The post is still sitting there with a live select,
-and Orrey cannot disarm it. So `src/polls/respond.ts` learns to refuse a
+and Kith cannot disarm it. So `src/polls/respond.ts` learns to refuse a
 selection on a poll whose `closes_at` has passed or whose `status` is not `open`,
 with an ephemeral "this poll has closed". The handler is where closing is
 enforced, because the message is not a place state can live.
@@ -465,7 +465,7 @@ is a new message and the old id is not reused; running the Apply path twice does
 not produce a second post.
 
 *Review focus*: clearing `discord_message_id` is a deliberate forget, not a
-reconcile — Orrey is not tracking two posts, it is tracking the newest one. And
+reconcile — Kith is not tracking two posts, it is tracking the newest one. And
 that the carry-over writes `intent` only. `attended` belongs to #31 and nothing
 here may set it.
 

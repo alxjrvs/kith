@@ -1,6 +1,6 @@
 # Phase 6 as a stack
 
-The plan for cutting [#8](https://github.com/alxjrvs/orrey/issues/8) — issues
+The plan for cutting [#8](https://github.com/jrvs-works/kith-town/issues/8) — issues
 #43, #44, #45 — as sixteen stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -80,7 +80,7 @@ second way is a counterpart that will disagree with it by phase 7.
 
 A campaign in `HIATUS` contributes nothing, for the same reason `isProjectable`
 in `src/projection/target.ts` refuses to publish it — a console that lists an
-upcoming session Orrey is not projecting shows the organiser a plan Discord does
+upcoming session Kith is not projecting shows the organiser a plan Discord does
 not have.
 
 The window is an argument rather than a hardcoded "upcoming" so that
@@ -422,7 +422,7 @@ at `/console`; this is the slice that finally makes that sentence true.
 *Tests*: `test/privacy.test.ts` gains the route — the action deletes only the
 caller's rows and ignores any user id in the body; the receipt counts the
 user-keyed tables `src/privacy/delete.ts` knows about; a second click reports
-that Orrey held nothing rather than erroring; no session cookie is a 401 and
+that Kith held nothing rather than erroring; no session cookie is a 401 and
 deletes nothing.
 
 *Review focus*: the deleted id comes from the session cookie and from nowhere
@@ -465,7 +465,7 @@ forever, and an `RDATE` list is a thing a test can assert exactly.
 `UID` is `eventIdFor(session.id)` from `src/google/event-id.ts` with an `@orrey`
 suffix, so the ICS event and the Google event carry the same identity and a
 support question about one can be answered from the other. Whether a client
-merges two subscriptions carrying one UID is the client's business; Orrey does
+merges two subscriptions carrying one UID is the client's business; Kith does
 not rely on it and does not promise it.
 
 A cancelled session is emitted with `STATUS:CANCELLED` rather than dropped:
@@ -542,7 +542,7 @@ every subscribed client must be re-pointed by hand.
 
 It also carries the sentence #45 asks for, on the panel rather than in a tooltip:
 Google refreshes a public ICS feed every eight to twenty-four hours, so a change
-made now reaches a subscribed Google Calendar tomorrow. The Orrey calendar is the
+made now reaches a subscribed Google Calendar tomorrow. The Kith calendar is the
 timely one; the feeds are for choosing what you see, not for seeing it sooner.
 
 *Tests*: `test/console-feeds.test.ts` — regenerating writes a new token and the

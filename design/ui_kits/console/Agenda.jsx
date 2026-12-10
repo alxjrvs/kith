@@ -1,4 +1,4 @@
-const {DataTable,DayHeader,SessionRow,SegmentedFilter,Button}=window.OrreyDesignSystem_4c8cbd;
+const {DataTable,DayHeader,SessionRow,SegmentedFilter,Button}=window.KithDesignSystem_4c8cbd;
 
 const COLS_FLAT=[{label:'When',width:86},{label:'Session'},{label:'Responses',width:170},{label:'Status',width:118}];
 const COLS_GROUPED=[{label:'Session'},{label:'Responses',width:170},{label:'Status',width:118}];
@@ -8,7 +8,7 @@ const DAYNAME={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Fr
 const VIEWS={
   scheduling:{
     title:"What I'm scheduling",
-    lede:"Sessions still waiting on something — an answer, a poll, or a post. Orrey holds a poll for fourteen days; after that the date is yours to move.",
+    lede:"Sessions still waiting on something — an answer, a poll, or a post. Kith holds a poll for fourteen days; after that the date is yours to move.",
     filters:['All','Quorum short','Poll open','Unposted'],
     match:a=>UNSETTLED.includes(a.state),
     sub:{'Quorum short':a=>a.state==='jeopardy','Poll open':a=>a.state==='open','Unposted':a=>a.state==='unposted'}
@@ -22,8 +22,8 @@ const VIEWS={
   }
 };
 
-function unsettledIds(){return window.ORREY.agenda.filter(a=>UNSETTLED.includes(a.state)).map(a=>a.id)}
-function settledIds(){return window.ORREY.agenda.filter(a=>!UNSETTLED.includes(a.state)).map(a=>a.id)}
+function unsettledIds(){return window.KITH.agenda.filter(a=>UNSETTLED.includes(a.state)).map(a=>a.id)}
+function settledIds(){return window.KITH.agenda.filter(a=>!UNSETTLED.includes(a.state)).map(a=>a.id)}
 
 function tally(roster=[]){
   const c=k=>roster.filter(r=>r[1]===k).length;
@@ -33,12 +33,12 @@ function tally(roster=[]){
 function Agenda({mode='scheduling',grouped,setGrouped,filter,setFilter,selected,onSelect}){
   const v=VIEWS[mode];
   const f=v.filters.includes(filter)?filter:'All';
-  const items=window.ORREY.agenda.filter(v.match).filter(a=>f==='All'?true:v.sub[f](a));
+  const items=window.KITH.agenda.filter(v.match).filter(a=>f==='All'?true:v.sub[f](a));
 
   const rows=[];
   let lastDay=null;
   items.forEach(a=>{
-    const q=window.ORREY.campaigns.find(c=>c.id===a.campaign);
+    const q=window.KITH.campaigns.find(c=>c.id===a.campaign);
     if(grouped&&a.day!==lastDay){
       const parts=a.day.split(' ');
       rows.push(<DayHeader key={'d'+a.id} lead={parts[1]} gutter={62}

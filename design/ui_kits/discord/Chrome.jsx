@@ -9,7 +9,7 @@ function DiscordChrome({channel,children}){
         <div style={{padding:'16px 8px'}}>
           <div style={{fontSize:11,fontWeight:700,letterSpacing:'.02em',textTransform:'uppercase',
             color:'var(--discord-muted)',padding:'0 8px 4px'}}>Campaigns</div>
-          {window.ORREY_DISCORD.channels.map(c=>{
+          {window.KITH_DISCORD.channels.map(c=>{
             const on=c.name===channel;
             return (
               <div key={c.name} style={{display:'flex',alignItems:'center',gap:6,padding:'6px 8px',
@@ -29,7 +29,7 @@ function DiscordChrome({channel,children}){
           <span style={{fontSize:20,color:'var(--discord-muted)'}}>#</span>
           <b style={{fontSize:16,color:'#f2f3f5'}}>{channel}</b>
           <span style={{marginLeft:12,paddingLeft:12,borderLeft:'1px solid #3f4147',
-            fontSize:13,color:'var(--discord-muted)'}}>Orrey posts here. It never edits what it sent.</span>
+            fontSize:13,color:'var(--discord-muted)'}}>Kith posts here. It never edits what it sent.</span>
         </header>
         <div style={{overflow:'auto',paddingBottom:16}}>{children}</div>
         <div style={{padding:'0 16px 24px'}}>

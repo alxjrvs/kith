@@ -1,4 +1,4 @@
-window.ORREY_DISCORD = {
+window.KITH_DISCORD = {
   channels:[
     {name:'session-planning', kind:'text', unread:true},
     {name:'age-of-umbra', kind:'text'},

@@ -1,4 +1,4 @@
-One-line: wraps every Orrey bot post so mockups sit in Discord's real chrome rather than Orrey's.
+One-line: wraps every Kith bot post so mockups sit in Discord's real chrome rather than Kith's.
 
 ```jsx
 <DiscordMessage timestamp="Today at 17:00">
@@ -7,4 +7,4 @@ One-line: wraps every Orrey bot post so mockups sit in Discord's real chrome rat
 </DiscordMessage>
 ```
 
-Inside Discord surfaces, use the `--discord-*` tokens exclusively — Orrey's slate would read as a broken theme. Orrey never edits a post it has already sent; the only rewrite is the one a button click performs on its own message.
+Inside Discord surfaces, use the `--discord-*` tokens exclusively — Kith's slate would read as a broken theme. Kith never edits a post it has already sent; the only rewrite is the one a button click performs on its own message.

@@ -1,6 +1,6 @@
 # Phase 3 as a stack
 
-The plan for cutting [#5](https://github.com/alxjrvs/orrey/issues/5) — issues
+The plan for cutting [#5](https://github.com/jrvs-works/kith-town/issues/5) — issues
 #27–#33 — as twelve stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -98,8 +98,8 @@ the message id.
 Thread-from-message rather than a standalone thread, because that makes the
 attendance post the thread's starter message: the buttons people click stay
 pinned at the top of the place every later notice lands, and the `name` in the
-POST body is Orrey's, which is the half of #27's either/or that asks for a title
-Orrey controls.
+POST body is Kith's, which is the half of #27's either/or that asks for a title
+Kith controls.
 
 `auto_archive_duration` is set once at creation and never read again. Posting
 into an archived thread un-archives it, but Discord does that itself as a side
@@ -191,7 +191,7 @@ uniqueness is on the column. The attendance post's own confirmed line came from
 the click one PR below; this PR adds a *new* message and must not be able to
 reach the old one.
 
-### 4. `p3/4-jeopardy-check` — when Orrey asks, and what it records · #29
+### 4. `p3/4-jeopardy-check` — when Kith asks, and what it records · #29
 
 `src/jobs/arm.ts` gains `armSessionJobs(env, sessionId)`, called from the
 `session.project` case in `src/jobs/drain.ts` — the one hook that already fires
@@ -207,7 +207,7 @@ stays the organiser's call, exactly as #28 has it. Quorum met writes nothing at
 all.
 
 Nothing is posted here. The check and the notice are separate PRs because the
-check is "when does Orrey ask the question and what does it record", and the
+check is "when does Kith ask the question and what does it record", and the
 notice is "what it says and who it names" — and because splitting them the other
 way round would arm a job kind the drainer throws on, which is a job retrying
 every minute until the PR above it lands. Silence is the current behaviour; a
@@ -409,7 +409,7 @@ attended; a session where they said nothing is not a flake; the console roster
 response carries the numbers and the 403 in front of it is unchanged.
 
 *Review focus*: this is information, not a consequence. Nothing in this PR
-changes what Orrey does — only what it can say.
+changes what Kith does — only what it can say.
 
 ### 11. `p3/11-upcoming` — the agenda, ephemeral, across everything · #33 · forks off `p3/2-quorum`
 
@@ -419,7 +419,7 @@ across campaigns rather than grouped by campaign — the point is one list, not
 four. Each line carries the date as `<t:…:F>`, the session number, confirmed /
 in jeopardy / short by n from `sessions.state` and `quorumOf`, and the caller's
 own intent. `src/discord/interactions.ts` replaces the phase-0 stub in
-`handleCommand` ("Nothing scheduled yet — Orrey is still being built.").
+`handleCommand` ("Nothing scheduled yet — Kith is still being built.").
 
 `src/discord/commands.ts` needs no change — `/upcoming` was registered at cutover
 with no options, and the PR says so rather than leaving a reviewer to check.

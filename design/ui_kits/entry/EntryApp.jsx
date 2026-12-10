@@ -1,4 +1,4 @@
-const {SegmentedFilter,TopBar,Wordmark,Tag}=window.OrreyDesignSystem_4c8cbd;
+const {SegmentedFilter,TopBar,Wordmark,Tag}=window.KithDesignSystem_4c8cbd;
 
 function EntryApp(){
   const [v,setV]=React.useState('Sign in');

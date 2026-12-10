@@ -7,4 +7,4 @@ One-line: the detail rail's per-person line, and the surface the organiser corre
 <RosterRow name="Tam" initials="TK" intent="in" attended />
 ```
 
-Avatars are square, initials in mono — there are no photographs anywhere in Orrey. Before a session, show `intent` only; after it, add `attended`, which Orrey auto-assumes from intent and the organiser toggles.
+Avatars are square, initials in mono — there are no photographs anywhere in Kith. Before a session, show `intent` only; after it, add `attended`, which Kith auto-assumes from intent and the organiser toggles.

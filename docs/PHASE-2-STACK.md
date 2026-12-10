@@ -1,6 +1,6 @@
 # Phase 2 as a stack
 
-The plan for cutting [#4](https://github.com/alxjrvs/orrey/issues/4) — issues
+The plan for cutting [#4](https://github.com/jrvs-works/kith-town/issues/4) — issues
 #21–#26, plus #73 — as fifteen stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -44,10 +44,10 @@ main
 
 ## The slices
 
-### 1. `p2/1-published` — the ledger of what Orrey put in the world · #73
+### 1. `p2/1-published` — the ledger of what Kith put in the world · #73
 
 The decision #73 asks for, in the only form that settles it: a ledger of what
-Orrey has put into the world, keyed to the target id as a plain string and
+Kith has put into the world, keyed to the target id as a plain string and
 **holding no foreign key to `sessions`**. That absence is the whole point.
 `ON DELETE cascade` on `calendar_links` destroys the only record that a Google
 event exists out there; a table that cascades cannot be the record of something
@@ -305,7 +305,7 @@ NOTHING`, not `DO UPDATE`.
 
 ### 9. `p2/9-event-cap` — two upcoming Discord events, and the third comes down · closes #23
 
-Discord allows 100 scheduled events per guild and Orrey treats them as
+Discord allows 100 scheduled events per guild and Kith treats them as
 disposable, so the horizon on that surface is two upcoming per campaign while D1
 and Google run as far ahead as the settings say. `enqueueProjection` already
 takes a surface list, so this is the caller's job: after materialising, the
@@ -463,7 +463,7 @@ member, over `rosterOf` and the member functions from `p2/6`. Games: list,
 create and edit, over `games` from `p2/3`.
 
 Adding a member means naming a Discord user who may never have interacted with
-Orrey, so the row in `users` is created by id and the name filled in from the
+Kith, so the row in `users` is created by id and the name filled in from the
 guild member endpoint with the bot token — a cache, refreshed, never an
 identity.
 

@@ -39,7 +39,7 @@ function event(over: Partial<CalendarEvent> = {}): CalendarEvent {
     location: "The Wreck",
     start: { dateTime: new Date(START * 1000).toISOString() },
     end: { dateTime: new Date((START + 4 * 3600) * 1000).toISOString() },
-    extendedProperties: { private: { orreySessionId: session.id } },
+    extendedProperties: { private: { kithSessionId: session.id } },
     ...over,
   };
 }
@@ -126,7 +126,7 @@ describe("the verdict", () => {
 });
 
 describe("what it must not read", () => {
-  it("ignores the orreyFingerprint property entirely", async () => {
+  it("ignores the kithFingerprint property entirely", async () => {
     const link = await stored();
 
     // A human dragging an event leaves this property untouched. Trusting it
@@ -135,7 +135,7 @@ describe("what it must not read", () => {
     const lying = event({
       summary: "Retyped by somebody",
       extendedProperties: {
-        private: { orreySessionId: session.id, orreyFingerprint: link.fingerprint as string },
+        private: { kithSessionId: session.id, kithFingerprint: link.fingerprint as string },
       },
     });
 
@@ -146,13 +146,15 @@ describe("what it must not read", () => {
     const link = await stored();
     const verdicts = await Promise.all(
       [
-        { orreySessionId: session.id },
+        { kithSessionId: session.id },
+        { kithSessionId: session.id, kithFingerprint: "stale" },
+        { kithSessionId: session.id, kithFingerprint: link.fingerprint as string },
         { orreySessionId: session.id, orreyFingerprint: "stale" },
         { orreySessionId: session.id, orreyFingerprint: link.fingerprint as string },
       ].map((priv) => classifyEvent(event({ extendedProperties: { private: priv } }), link, session)),
     );
 
-    expect(verdicts).toEqual(["echo", "echo", "echo"]);
+    expect(verdicts).toEqual(["echo", "echo", "echo", "echo", "echo"]);
   });
 
   it("gives the same verdict when every attendee has declined", async () => {
@@ -172,6 +174,21 @@ describe("finding the session", () => {
 
   it("reads the property Kith writes", () => {
     expect(sessionIdOf(event(), [])).toBe("umbra-s12");
+  });
+
+  it("still reads the property an event written before the rename carries", () => {
+    const old = { ...event(), extendedProperties: { private: { orreySessionId: "umbra-s12" } } };
+
+    expect(sessionIdOf(old, [])).toBe("umbra-s12");
+  });
+
+  it("prefers the new property when an event carries both", () => {
+    const both = {
+      ...event(),
+      extendedProperties: { private: { kithSessionId: "umbra-s12", orreySessionId: "stale-s1" } },
+    };
+
+    expect(sessionIdOf(both, [])).toBe("umbra-s12");
   });
 
   it("falls back to the link for an event whose properties were stripped", () => {

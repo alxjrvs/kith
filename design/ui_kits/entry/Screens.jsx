@@ -1,4 +1,4 @@
-const {Wordmark,Button,Panel,Field,Input,Select,Checkbox,Pill,Tag,SyncChip,StatusBar,StatusItem,DataTable,Cell}=window.OrreyDesignSystem_4c8cbd;
+const {Wordmark,Button,Panel,Field,Input,Select,Checkbox,Pill,Tag,SyncChip,StatusBar,StatusItem,DataTable,Cell}=window.KithDesignSystem_4c8cbd;
 
 function Shell({children,wide}){
   return (
@@ -16,7 +16,7 @@ function Login(){
         <div>
           <h1 style={{font:'var(--type-heading)',margin:'0 0 var(--space-4)'}}>Sign in</h1>
           <p style={{font:'var(--type-small)',color:'var(--text-secondary)',margin:0,maxWidth:'44ch'}}>
-            Discord is the only identity system. Orrey asks for <code style={{font:'var(--type-log)',
+            Discord is the only identity system. Kith asks for <code style={{font:'var(--type-log)',
             color:'var(--text-primary)'}}>identify</code> and nothing else — your roles are read with
             the bot token, and the list of servers you are in is never requested.
           </p>
@@ -43,7 +43,7 @@ function FirstRun(){
     ['Campaign roles','4 adopted from Hermuz','ok'],
     ['Campaign channels','4 adopted from Hermuz','ok'],
     ['Live scheduled events','7 adopted','ok'],
-    ['Orrey calendar','service account granted writer','pending']
+    ['Kith calendar','service account granted writer','pending']
   ];
   return (
     <Shell wide>
@@ -97,11 +97,11 @@ function CalendarView(){
   return (
     <div style={{padding:'var(--space-9)',minHeight:'100vh'}}>
       <div style={{display:'flex',alignItems:'center',gap:'var(--space-6)',marginBottom:'var(--space-7)'}}>
-        <h1 style={{font:'var(--type-title)',margin:0}}>Orrey calendar</h1>
+        <h1 style={{font:'var(--type-title)',margin:0}}>Kith calendar</h1>
         <Pill tone="idle">projection</Pill>
         <Tag>ics feed · per campaign</Tag>
         <span style={{marginLeft:'auto',font:'var(--type-small)',color:'var(--text-muted)'}}>
-          Orrey writes here and nowhere else. Your Social calendar is never touched.</span>
+          Kith writes here and nowhere else. Your Social calendar is never touched.</span>
       </div>
       <div style={{border:'1px solid var(--line-structural)',background:'var(--surface-chrome)'}}>
         <div style={{display:'grid',gridTemplateColumns:'56px repeat(7,1fr)',
@@ -149,14 +149,14 @@ function CalendarView(){
               <Tag>orr_5f2a</Tag><Tag>fingerprint 8c1d</Tag><Pill tone="in">synced</Pill>
             </div>
             <p style={{font:'var(--type-small)',color:'var(--text-muted)',margin:'var(--space-4) 0 0'}}>
-              Ids are minted by Orrey in base32hex: insert, and on 409, update. The fingerprint is
+              Ids are minted by Kith in base32hex: insert, and on 409, update. The fingerprint is
               what stops the return path echoing.</p>
           </div>
         </Panel>
         <Panel title="Attendees">
           <p style={{font:'var(--type-small)',color:'var(--text-secondary)',margin:0}}>
-            Orrey does not RSVP on anyone's behalf. Google's <code style={{font:'var(--type-log)'}}>responseStatus</code> is
-            left alone; the authoritative answer is in Orrey and shown in Discord.
+            Kith does not RSVP on anyone's behalf. Google's <code style={{font:'var(--type-log)'}}>responseStatus</code> is
+            left alone; the authoritative answer is in Kith and shown in Discord.
           </p>
         </Panel>
       </div>

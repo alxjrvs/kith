@@ -8,4 +8,4 @@ One-line: the detail rail's bottom section — a plain record of projections and
 ]} />
 ```
 
-Entries are lower case with no full stop, newest first, times in 24h. Arrows (→) carry state changes. Never sentence-case or humanise these — the log is the one place Orrey speaks as a system.
+Entries are lower case with no full stop, newest first, times in 24h. Arrows (→) carry state changes. Never sentence-case or humanise these — the log is the one place Kith speaks as a system.

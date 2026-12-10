@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function DiscordMessage({author='Orrey',bot=true,timestamp,avatarInitials='OR',children,style,...rest}){
+export function DiscordMessage({author='Kith',bot=true,timestamp,avatarInitials='KI',children,style,...rest}){
   return (
     <div style={{display:'flex',gap:'var(--space-7)',padding:'var(--space-4) var(--space-8)',
       background:'var(--discord-bg)',fontFamily:'var(--font-discord)',

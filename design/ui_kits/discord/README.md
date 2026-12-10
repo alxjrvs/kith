@@ -1,17 +1,17 @@
-# UI kit — Orrey in Discord
+# UI kit — Kith in Discord
 
 Where the product actually lives until phase 2, and where nearly every answer arrives from
 after that. Buttons sit on the thing they concern.
 
 Built from the specification (issue #1 — Discord surface), `src/discord/commands.ts` and
 `src/discord/interactions.ts`. Discord's own palette is used throughout — the
-`--discord-*` tokens — because these are mockups of posts inside Discord, not Orrey screens.
+`--discord-*` tokens — because these are mockups of posts inside Discord, not Kith screens.
 
 ## Posts
 
 | Component | Post |
 |---|---|
-| `AttendancePost` | In / Out / Maybe / Note, plus Suggest another day and Refresh. Clicking rewrites this message as the interaction's own response — the only edit Orrey ever performs |
+| `AttendancePost` | In / Out / Maybe / Note, plus Suggest another day and Refresh. Clicking rewrites this message as the interaction's own response — the only edit Kith ever performs |
 | `SignupPost` | Take a seat / Waitlist / Out. Full table, waitlist promotes automatically |
 | `PollPost` | Ten dates need a multi-select, because a button row holds five. Canonise is organiser-only |
 | `JeopardyNotice` | A **new** post, not an edit — the design cost of send-only, paid deliberately |

@@ -1,6 +1,6 @@
 # Phase 1 as a stack
 
-The plan for cutting [#3](https://github.com/alxjrvs/orrey/issues/3) — issues
+The plan for cutting [#3](https://github.com/jrvs-works/kith-town/issues/3) — issues
 #16–#20 — as eight stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -128,7 +128,7 @@ base32hex id (`src/google/event-id.ts`, proved in phase 0); `insert`, and on
 `409` `update`; fingerprint skip; `synced_at` / `last_error` on
 `calendar_links`.
 
-*Review focus*: **the Orrey calendar id only** — no code path can name the user's
+*Review focus*: **the Kith calendar id only** — no code path can name the user's
 Social calendar. Redelivery lands on the same event id.
 
 ## Landing order

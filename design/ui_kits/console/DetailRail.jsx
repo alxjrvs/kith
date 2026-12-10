@@ -1,4 +1,4 @@
-const {Panel,Button,Pill,RosterRow,SyncLog,QuorumMeter,Tag}=window.OrreyDesignSystem_4c8cbd;
+const {Panel,Button,Pill,RosterRow,SyncLog,QuorumMeter,Tag}=window.KithDesignSystem_4c8cbd;
 
 function DetailRail({item}){
   if(!item) return (
@@ -7,7 +7,7 @@ function DetailRail({item}){
       <p style={{font:'var(--type-small)',color:'var(--text-muted)',textAlign:'center',margin:0}}>
         Select a session to see who has answered.</p>
     </aside>);
-  const c=window.ORREY.campaigns.find(x=>x.id===item.campaign);
+  const c=window.KITH.campaigns.find(x=>x.id===item.campaign);
   const t=window.tally(item.roster);
   const short=c&&t.inCount<c.quorum;
   return (
@@ -36,7 +36,7 @@ function DetailRail({item}){
         <div style={{font:'var(--type-micro)',letterSpacing:'var(--tracking-label)',textTransform:'uppercase',
           color:'var(--text-muted)',marginBottom:'var(--space-4)'}}>Roster {t.inCount}/{t.total}</div>
         {item.roster.map(([pid,intent,role,note])=>{
-          const p=window.ORREY.people.find(x=>x.id===pid)||{name:pid,initials:'??'};
+          const p=window.KITH.people.find(x=>x.id===pid)||{name:pid,initials:'??'};
           return <RosterRow key={pid} name={p.name} initials={p.initials} role={role} intent={intent} note={note}/>;
         })}
       </div>
@@ -50,7 +50,7 @@ function DetailRail({item}){
       <div style={{borderTop:'1px solid var(--line-structural)',padding:'var(--space-6) var(--space-7)'}}>
         <div style={{font:'var(--type-micro)',letterSpacing:'var(--tracking-label)',textTransform:'uppercase',
           color:'var(--text-muted)',marginBottom:'var(--space-4)'}}>Sync log</div>
-        <SyncLog entries={window.ORREY.log}/>
+        <SyncLog entries={window.KITH.log}/>
       </div>
     </aside>
   );

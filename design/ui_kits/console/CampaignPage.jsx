@@ -1,8 +1,8 @@
-const {Panel,Button,Pill,Field,Input,Select,Checkbox,DataTable,Cell,RosterRow,Tag,QuorumMeter}=window.OrreyDesignSystem_4c8cbd;
+const {Panel,Button,Pill,Field,Input,Select,Checkbox,DataTable,Cell,RosterRow,Tag,QuorumMeter}=window.KithDesignSystem_4c8cbd;
 
 function CampaignPage({campaign}){
   const c=campaign;
-  const sessions=window.ORREY.agenda.filter(a=>a.campaign===c.id);
+  const sessions=window.KITH.agenda.filter(a=>a.campaign===c.id);
   const [auto,setAuto]=React.useState(c.id==='umbra');
   const stateTone={RUNNING:'in',FORMING:'accent',HIATUS:'maybe',CONCLUDED:'idle'}[c.state];
   return (
@@ -40,14 +40,14 @@ function CampaignPage({campaign}){
         </Panel>
 
         <Panel title="Roster" meta={c.roster+' of '+c.roster} actions={<Button size="sm">Add</Button>}>
-          {window.ORREY.people.filter(p=>p.on.includes(c.id)).map(p=>(
+          {window.KITH.people.filter(p=>p.on.includes(c.id)).map(p=>(
             <RosterRow key={p.id} name={p.name} initials={p.initials}
               role={p.name===c.gm?'GM':undefined}
               intent={p.dm==='closed'?'maybe':'in'}
               note={p.dm==='closed'?'dms closed':undefined}/>
           ))}
           <p style={{font:'var(--type-small)',color:'var(--text-muted)',margin:'var(--space-6) 0 0'}}>
-            A player with DMs closed is reminded by channel mention instead. Orrey learns this from error 50007 and does not retry.</p>
+            A player with DMs closed is reminded by channel mention instead. Kith learns this from error 50007 and does not retry.</p>
         </Panel>
       </div>
 
