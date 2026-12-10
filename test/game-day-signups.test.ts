@@ -16,7 +16,7 @@ import {
 /**
  * A second target for a signup, and the order people arrived in.
  *
- * The invariant under test is `CLAUDE.md`'s: a signup attaches to a campaign at
+ * The invariant under test is `AGENTS.md`'s: a signup attaches to a campaign at
  * formation and to a game day, never to a session. Phase 2's CHECK is what
  * enforces it, and this phase writes the second kind of row for the first time —
  * so the first thing here is that the constraint still refuses the third.

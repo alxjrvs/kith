@@ -160,7 +160,7 @@ by the same person for the same day collapses onto the first; positions come bac
 in arrival order; phase 2's `campaign_forming` rows survive the rebuild.
 
 *Review focus*: "signups attach to campaigns at formation and to game days —
-never to an individual session" is an invariant in `CLAUDE.md`, and a CHECK
+never to an individual session" is an invariant in `AGENTS.md`, and a CHECK
 constraint is the only thing enforcing it. This PR drops and recreates the table
 that holds it. It does not depend on `p5/2` and could have forked; it does not,
 because two drizzle migrations in flight against the same schema conflict in the

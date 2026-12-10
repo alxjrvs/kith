@@ -22,7 +22,7 @@ phase has no migration at all.
 | `p8/2-veto-jeopardy` | The clock's half. A day out, the check asks for objections rather than a tally, and the notice names who cannot make it. | #173 |
 | `p8/3-veto-reschedule` | The click's half, and the answer to a veto: the session is marked, a `session.reschedule` job is armed, and the drain opens a date poll on the days around the one that fell through — under a whole-roster win rule. | #173 |
 | `p8/4-veto-register` | The register. Under a rule that says silence is in, assuming everybody who said nothing was absent is a register that is wrong about every session. | #173 |
-| `p8/5-veto-surfaces` | What the surfaces say: the console's quorum field as the opt-out it now is, the agenda and session detail, the reminder ladder's nudge, and the rule named in CLAUDE.md. | #173 |
+| `p8/5-veto-surfaces` | What the surfaces say: the console's quorum field as the opt-out it now is, the agenda and session detail, the reminder ladder's nudge, and the rule named in AGENTS.md. | #173 |
 
 `p8/1` is the only slice that changes a shared type, which is why it is the bottom
 one and why every slice above it is additive.
