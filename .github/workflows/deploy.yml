@@ -9,9 +9,10 @@
 # last green Deploy run.
 #
 # The deploy is bin/deploy (build the site, apply D1 migrations, wrangler
-# deploy). It reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, ideally as
-# secrets of the production environment (repo secrets work too), and the
-# environment's HEALTH_URL variable verifies it. A missing credential or
+# deploy). It reads CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from the
+# jrvs-town-ci 1Password Environment (OP_ENVIRONMENT_ID), loaded with the
+# OP_SERVICE_ACCOUNT_TOKEN secret, and the environment's HEALTH_URL variable
+# verifies it. A missing credential or
 # HEALTH_URL is a red deploy, never a silent skip.
 #
 # A verified deploy becomes a release: a tag vYYYY.MM.DD on the commit (a
@@ -123,12 +124,17 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
-      # Keep deploy credentials as secrets of the production environment, which
-      # only main may deploy to.
-      - run: ./bin/deploy "$TARGET"
+      # Deploy credentials live in the jrvs-town-ci 1Password Environment. The
+      # service-account token (an org secret, read-only on that Environment) is
+      # the one credential GitHub holds; only main may deploy to production.
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+      - name: Load deploy credentials from 1Password
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
+          KEYS: CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+        run: .github/scripts/op-env.sh
+      - run: ./bin/deploy "$TARGET"
       # The deploy isn't done until the app answers. A failure here fails the
       # run, which alerts the channel and records a failed deployment, and
       # no release is tagged. Then roll back: docs/SHIPPING.md.

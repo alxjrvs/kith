@@ -3,9 +3,9 @@
 # filter by result, so subscribing it posts a green check for every run; this
 # replaces that with red only.
 #
-# It posts to a Slack incoming webhook kept in the Actions secret
-# SLACK_ALERTS_WEBHOOK_URL (factory:repo-ruleset). Without the secret it warns
-# and stays green. Like every workflow_run trigger, it is read from the default
+# It posts to a Slack incoming webhook kept as SLACK_ALERTS_WEBHOOK_URL in the
+# jrvs-town-ci 1Password Environment (factory:repo-ruleset). Without it, it
+# warns and stays green. Like every workflow_run trigger, it is read from the default
 # branch: it does nothing until merged.
 name: Notify red
 
@@ -34,11 +34,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5 # one curl; a hung call shouldn't hold a runner for 6 hours
     steps:
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+      # The script runs from the default branch, so this job needs no checkout.
+      - name: Load the webhook from 1Password
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
+        run: |
+          if [ -z "$OP_SERVICE_ACCOUNT_TOKEN" ] || [ -z "$OP_ENVIRONMENT_ID" ]; then
+            echo "::warning title=Notify red::OP_SERVICE_ACCOUNT_TOKEN or OP_ENVIRONMENT_ID isn't set, so the webhook can't load."
+            exit 0
+          fi
+          # An alert that can't load warns rather than turning this workflow red too.
+          if ! op run --no-masking --environment "$OP_ENVIRONMENT_ID" -- bash -c '
+            v="${SLACK_ALERTS_WEBHOOK_URL-}"
+            [ -n "$v" ] || exit 0
+            echo "::add-mask::$v"
+            printf "WEBHOOK=%s\n" "$v" >> "$GITHUB_ENV"'; then
+            echo "::warning title=Notify red::1Password didn't answer, so the webhook can't load."
+          fi
       - name: Post to Slack
         env:
           # Event fields reach the script as variables, never inline ${{ }}: a commit
           # message is untrusted text and would otherwise be run as shell.
-          WEBHOOK: ${{ secrets.SLACK_ALERTS_WEBHOOK_URL }}
           WORKFLOW: ${{ github.event.workflow_run.name }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
@@ -47,7 +65,7 @@ jobs:
           AUTHOR: ${{ github.event.workflow_run.head_commit.author.name }}
         run: |
           if [ -z "$WEBHOOK" ]; then
-            echo "::warning title=Notify red::SLACK_ALERTS_WEBHOOK_URL isn't set, so nobody was told $WORKFLOW went red. Add the secret to send alerts."
+            echo "::warning title=Notify red::SLACK_ALERTS_WEBHOOK_URL isn't in the 1Password Environment, so nobody was told $WORKFLOW went red. Add it to send alerts."
             exit 0
           fi
           # jq builds the JSON, so quotes and newlines in the commit can't break it, and
