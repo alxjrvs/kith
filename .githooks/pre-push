@@ -22,6 +22,8 @@ EOF_REFS
 bun run typecheck < /dev/null || exit 1
 bun run test < /dev/null || exit 1
 
+[ -x node_modules/.bin/review-stamp ] || { echo "pre-push: review-stamp isn't installed: run bun install" >&2; exit 1; }
+
 for local_sha in $heads; do
   # Judge only the commits no remote branch holds yet, so a restack onto a
   # newer main (whose squash merges GitHub made) or a stacked branch checks
@@ -29,8 +31,8 @@ for local_sha in $heads; do
   first=$(git rev-list --reverse "$local_sha" --not --remotes | head -n 1)
   [ -n "$first" ] || continue
   git rev-parse -q --verify "$first^" > /dev/null || { echo "pre-push: $first is a root commit; CI's Review checks it" >&2; continue; }
-  node .github/scripts/review-stamp.mjs check "$first^" "$local_sha" < /dev/null || {
-    echo "pre-push: run /code-review until it passes, then: node .github/scripts/review-stamp.mjs stamp pass" >&2
+  bun review-stamp check "$first^" "$local_sha" < /dev/null || {
+    echo "pre-push: run /code-review until it passes, then: bun review-stamp stamp pass" >&2
     exit 1
   }
 done

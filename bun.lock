@@ -13,6 +13,7 @@
         "@cloudflare/workers-types": "^5.20260911.1",
         "@types/node": "^24.13.4",
         "drizzle-kit": "^0.31.10",
+        "jrvs-works-ci": "github:jrvs-works/ci#v1",
         "typescript": "^5.9.0",
         "vitest": "^4.1.11",
         "wrangler": "^4.131.1",
@@ -1175,6 +1176,8 @@
     "jose": ["jose@6.2.18", "", {}, "sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg=="],
 
     "jpeg-js": ["jpeg-js@0.4.4", "", {}, "sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg=="],
+
+    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#4ab9196", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-4ab9196", "sha512-FO4A+AVo5iCHsn0XJvWKmIaSRka3QaIlhNRrkvu9GgqpSXCEecq0P7Xu9y7ym+Wi/rQ1zgwZqWxwUrL23Mtyqw=="],
 
     "js-base64": ["js-base64@3.9.7", "", {}, "sha512-UT2XYOCbXOXYoymbytretRDFnb6E6vYPqC1blehA/alnG6vRC0mNTQ6ijXYAPtiCG9o1FDNJXJvQtCwbChFDRQ=="],
 

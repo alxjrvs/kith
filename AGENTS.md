@@ -76,7 +76,7 @@ bun run test         # builds the site, then vitest
   URL) to a local stdio server, and keep any secret it needs in 1Password under
   `op://JrvsWorks/kith-*`, never in the repo.
 - Review runs on the owner's machine with `/code-review`, never on a model token in
-  CI. CI's `Review` check only verifies the stamp `review-stamp.mjs` writes.
+  CI. CI's `review / Review` check only verifies the stamp `bun review-stamp` writes.
 
 ## How work lands
 
@@ -87,9 +87,9 @@ slicing, and `npm run stack -- status p1` is where the chain's state lives.
 ## Shipping
 
 - Ruleset: factory:repo-ruleset (this block wins where it differs)
-- Merge: pr. Every change reaches main by a squash-merged PR with `CI`, `Audit` and `Review` green
+- Merge: pr. Every change reaches main by a squash-merged PR with `test / Test`, `audit / Audit` and `review / Review` green (jrvs-works/ci@v1)
 - Deploy: production. A green main deploys and is tagged `vYYYY.MM.DD[.N]` as a GitHub release
 - Always a PR: everything, including `.github/`
 - Before pushing: tests, main green, /code-review, then
-  `node .github/scripts/review-stamp.mjs stamp pass`. Never stamp without the review
+  `bun review-stamp stamp pass --base origin/main`. Never stamp without the review
 - Red main: notify-red.yml alerts the channel in `SLACK_ALERTS_WEBHOOK_URL` (kept in the jrvs-works-ci 1Password Environment); fix or revert before landing anything else
