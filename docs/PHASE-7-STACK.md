@@ -1,6 +1,6 @@
 # Phase 7 as a stack
 
-The plan for cutting [#9](https://github.com/alxjrvs/orrey/issues/9) — issues
+The plan for cutting [#9](https://github.com/jrvs-works/kith-town/issues/9) — issues
 #46–#49 — as fourteen stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -52,7 +52,7 @@ to `sessions`, the write before the delete path, the nightly sweep last because
 it is the same classifier on a different trigger. Six PRs for one issue is more
 than the two or three the skill describes as usual, and the reason is the line
 limit rather than taste: #48 has six checkboxes and about 1,700 lines in it, and
-the classifier alone — the thing that decides whether Orrey is looking at its own
+the classifier alone — the thing that decides whether Kith is looking at its own
 handwriting — deserves a review nobody is reading past. The echo test is the
 whole phase, and it cannot be written until `p7/12`.
 
@@ -93,7 +93,7 @@ other timestamp in `src/db/schema.ts` and two writes in the same second must
 still come back in the order they were made. `normaliseLogBody` is the
 counterpart to `normaliseNote` in `src/do/session-lock.ts` and differs from it
 in one way that matters: a recap keeps its newlines. A note is rendered inline
-on a post Orrey cannot edit; a recap is a message of its own.
+on a post Kith cannot edit; a recap is a message of its own.
 
 `src/privacy/delete.ts` gains `session_logs`. It is user-keyed through `author`,
 so it belongs on the receipt — the rule that file states is that every phase
@@ -154,7 +154,7 @@ session with no `thread_id` posts to the campaign channel instead.
 *Review focus*: the thread post is a new message and the response is ephemeral —
 nothing in this PR is reachable from a cron, a projector or the console, which
 are the three things that must never touch a posted message. A recap is somebody
-else's text on a post Orrey can never edit: escaped, and with mentions disarmed.
+else's text on a post Kith can never edit: escaped, and with mentions disarmed.
 
 ### 3. `p7/3-logs-on-the-page` — the console reads the log, and writes one through the same door · closes #46
 
@@ -295,7 +295,7 @@ and "missed five of thirteen" are read very differently by the person they are
 about — and a null renders as "not enough played yet", never as a dash the reader
 has to guess at.
 
-### 8. `p7/8-watch-channels` — open a channel on the Orrey calendar, and keep it open · #48 · forks off `p7/0-base`
+### 8. `p7/8-watch-channels` — open a channel on the Kith calendar, and keep it open · #48 · forks off `p7/0-base`
 
 The first half of the return path's plumbing, with nothing listening at the other
 end yet. This is the root of the return-path line: it reads nothing phase 7 adds
@@ -389,7 +389,7 @@ rather than exceptional — a path with a test, not a log line.
 
 The list carries **no `timeMin`, no `q`, no `privateExtendedProperty`**:
 `syncToken` is incompatible with all three, which is the platform constraint that
-made Orrey own a calendar in the first place, and #48 says so in as many words.
+made Kith own a calendar in the first place, and #48 says so in as many words.
 Listing everything is the design, not a shortcut, and the comment at the top of
 this file should say so before someone optimises it.
 
@@ -403,14 +403,14 @@ from scratch in the same call; the request URL contains none of the three
 incompatible parameters; a run with no stored token lists fully and stores one;
 the job drains without touching any other table.
 
-### 11. `p7/11-classify` — know Orrey's own handwriting · #48
+### 11. `p7/11-classify` — know Kith's own handwriting · #48
 
 The heart of #48, kept to one file and one review. `src/google/classify.ts`:
 `classifyEvent(event, link, session)` is pure and returns `echo`, `changed`,
 `deleted` or `foreign`.
 
 Finding the session comes first:
-`extendedProperties.private.orreySessionId`, which `eventBody` in
+`extendedProperties.private.kithSessionId`, which `eventBody` in
 `src/google/calendar.ts` already writes, falling back to
 `calendar_links.gcal_event_id`. An event with no session behind it is `foreign`
 and is left alone — people put things on this calendar too.
@@ -428,9 +428,9 @@ row. That asymmetry is the thing to review: it means a Google event can never
 session, and it means the recomputed hash still lines up with the one the
 projector stored.
 
-What decides is that recomputed fingerprint, **not** the `orreyFingerprint`
+What decides is that recomputed fingerprint, **not** the `kithFingerprint`
 extended property `eventBody` writes. A human dragging an event leaves that
-property untouched, so trusting it would classify every real change as Orrey's
+property untouched, so trusting it would classify every real change as Kith's
 own echo — the exact failure the phase exists to prevent, arrived at by the more
 convenient route. The property stays written, because it is useful when reading
 the calendar by hand, and is never read here.
@@ -442,9 +442,9 @@ The `gcal.sync` job now lists and classifies, and still writes nothing.
 
 *Tests*: `test/gcal-classify.test.ts` — an event matching the stored fingerprint
 is `echo`; a moved start time is `changed`; a retyped summary is `changed`; a
-cancelled event is `deleted`; an event with no `orreySessionId` and no matching
+cancelled event is `deleted`; an event with no `kithSessionId` and no matching
 link is `foreign`; the verdict is identical when every attendee has declined; the
-verdict is identical when `orreyFingerprint` is stale or absent.
+verdict is identical when `kithFingerprint` is stale or absent.
 
 *Review focus*: the inbound shape and `googleProjectedContent` are the same
 fields in the same order, and the two live close enough to read together — they
@@ -469,8 +469,8 @@ and stops there. The Discord half goes through `projectDiscordEvent`, whose
 the old scheduled event has lapsed — a session moved out of a terminal Discord
 status needs a new event, and that code exists.
 
-**Nothing Orrey adopts moved** — somebody retyped the summary. Only the three
-fields Orrey projects are taken: the title is derived from the campaign and the
+**Nothing Kith adopts moved** — somebody retyped the summary. Only the three
+fields Kith projects are taken: the title is derived from the campaign and the
 session number, and adopting it would start a fight the projector wins on the
 next write anyway. But the naive version of this case never terminates: the row
 is unchanged, so `calendar_links.fingerprint` still matches what
@@ -571,7 +571,7 @@ night.
 *Review focus*: the probe cleans up after itself — channel stopped, both events
 deleted, even on an error path — and it reads `GOOGLE_CALENDAR_ID` from the
 environment like every other Google caller, so it cannot be pointed at a calendar
-Orrey does not own. The printed summary goes on #49, and that is what closes it.
+Kith does not own. The printed summary goes on #49, and that is what closes it.
 
 ## Landing order
 

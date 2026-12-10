@@ -1,4 +1,4 @@
-window.ORREY = {
+window.KITH = {
   campaigns: [
     {id:'umbra', name:'Age of Umbra', color:'var(--campaign-1)', state:'RUNNING', quorum:4, roster:6,
      cadence:'Thursdays, every week', next:'2d', channel:'#age-of-umbra', gm:'Rowan', sessions:14},

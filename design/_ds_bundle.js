@@ -1,8 +1,8 @@
-/* @ds-bundle: {"format":4,"namespace":"OrreyDesignSystem_4c8cbd","components":[{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Checkbox","sourcePath":"components/core/Checkbox.jsx"},{"name":"Field","sourcePath":"components/core/Field.jsx"},{"name":"Input","sourcePath":"components/core/Field.jsx"},{"name":"Panel","sourcePath":"components/core/Panel.jsx"},{"name":"Pill","sourcePath":"components/core/Pill.jsx"},{"name":"Select","sourcePath":"components/core/Select.jsx"},{"name":"Tag","sourcePath":"components/core/Tag.jsx"},{"name":"DataTable","sourcePath":"components/data/DataTable.jsx"},{"name":"Cell","sourcePath":"components/data/DataTable.jsx"},{"name":"DayHeader","sourcePath":"components/data/DayHeader.jsx"},{"name":"QuorumMeter","sourcePath":"components/data/QuorumMeter.jsx"},{"name":"Avatar","sourcePath":"components/data/RosterRow.jsx"},{"name":"RosterRow","sourcePath":"components/data/RosterRow.jsx"},{"name":"SessionRow","sourcePath":"components/data/SessionRow.jsx"},{"name":"SyncLog","sourcePath":"components/data/SyncLog.jsx"},{"name":"DiscordButtonRow","sourcePath":"components/discord/DiscordButtonRow.jsx"},{"name":"DiscordEmbed","sourcePath":"components/discord/DiscordEmbed.jsx"},{"name":"DiscordMessage","sourcePath":"components/discord/DiscordMessage.jsx"},{"name":"DiscordSelect","sourcePath":"components/discord/DiscordSelect.jsx"},{"name":"EphemeralNote","sourcePath":"components/discord/EphemeralNote.jsx"},{"name":"SegmentedFilter","sourcePath":"components/nav/SegmentedFilter.jsx"},{"name":"Sidebar","sourcePath":"components/nav/Sidebar.jsx"},{"name":"SidebarSection","sourcePath":"components/nav/Sidebar.jsx"},{"name":"NavItem","sourcePath":"components/nav/Sidebar.jsx"},{"name":"StatusBar","sourcePath":"components/nav/StatusBar.jsx"},{"name":"StatusItem","sourcePath":"components/nav/StatusBar.jsx"},{"name":"SyncChip","sourcePath":"components/nav/SyncChip.jsx"},{"name":"TopBar","sourcePath":"components/nav/TopBar.jsx"},{"name":"Wordmark","sourcePath":"components/nav/TopBar.jsx"}],"sourceHashes":{"components/core/Button.jsx":"e671bf93601a","components/core/Checkbox.jsx":"8e4af7771f58","components/core/Field.jsx":"28497f1aeaac","components/core/Panel.jsx":"e590db7cabfa","components/core/Pill.jsx":"26f3235038f3","components/core/Select.jsx":"ef86d9a7d5c7","components/core/Tag.jsx":"70651fc6b174","components/data/DataTable.jsx":"1c6e0349cf64","components/data/DayHeader.jsx":"501bb93d4df1","components/data/QuorumMeter.jsx":"88394772f95c","components/data/RosterRow.jsx":"16dcd5d8503f","components/data/SessionRow.jsx":"c8f668c7dd18","components/data/SyncLog.jsx":"e4e56dbaeed1","components/discord/DiscordButtonRow.jsx":"cdcb45db8be1","components/discord/DiscordEmbed.jsx":"2947481f52d9","components/discord/DiscordMessage.jsx":"85f7f5d1816b","components/discord/DiscordSelect.jsx":"13dcbfafc9b6","components/discord/EphemeralNote.jsx":"e032b30b00f6","components/nav/SegmentedFilter.jsx":"898f5f8d37d2","components/nav/Sidebar.jsx":"e32500bd6bb7","components/nav/StatusBar.jsx":"6df187ad2a96","components/nav/SyncChip.jsx":"e73269fddcd2","components/nav/TopBar.jsx":"98f466912741","ui_kits/console/Agenda.jsx":"f1f3b2a1ef9f","ui_kits/console/CampaignPage.jsx":"d8b665972c5c","ui_kits/console/ConsoleApp.jsx":"51215dd27b78","ui_kits/console/DetailRail.jsx":"72f4d0cfa69c","ui_kits/console/PlayersPage.jsx":"fe4edad79e64","ui_kits/console/PollPage.jsx":"4d068c157dfa","ui_kits/console/data.js":"7327911738b7","ui_kits/discord/Chrome.jsx":"4754bf19ec8d","ui_kits/discord/DiscordApp.jsx":"490a4090a78a","ui_kits/discord/Posts.jsx":"c17722d835dc","ui_kits/discord/data.js":"a92ccebf0f5d","ui_kits/entry/EntryApp.jsx":"46271282368f","ui_kits/entry/Screens.jsx":"31a6c84a7ead"},"inlinedExternals":[],"unexposedExports":[]} */
+/* @ds-bundle: {"format":4,"namespace":"KithDesignSystem_4c8cbd","components":[{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Checkbox","sourcePath":"components/core/Checkbox.jsx"},{"name":"Field","sourcePath":"components/core/Field.jsx"},{"name":"Input","sourcePath":"components/core/Field.jsx"},{"name":"Panel","sourcePath":"components/core/Panel.jsx"},{"name":"Pill","sourcePath":"components/core/Pill.jsx"},{"name":"Select","sourcePath":"components/core/Select.jsx"},{"name":"Tag","sourcePath":"components/core/Tag.jsx"},{"name":"DataTable","sourcePath":"components/data/DataTable.jsx"},{"name":"Cell","sourcePath":"components/data/DataTable.jsx"},{"name":"DayHeader","sourcePath":"components/data/DayHeader.jsx"},{"name":"QuorumMeter","sourcePath":"components/data/QuorumMeter.jsx"},{"name":"Avatar","sourcePath":"components/data/RosterRow.jsx"},{"name":"RosterRow","sourcePath":"components/data/RosterRow.jsx"},{"name":"SessionRow","sourcePath":"components/data/SessionRow.jsx"},{"name":"SyncLog","sourcePath":"components/data/SyncLog.jsx"},{"name":"DiscordButtonRow","sourcePath":"components/discord/DiscordButtonRow.jsx"},{"name":"DiscordEmbed","sourcePath":"components/discord/DiscordEmbed.jsx"},{"name":"DiscordMessage","sourcePath":"components/discord/DiscordMessage.jsx"},{"name":"DiscordSelect","sourcePath":"components/discord/DiscordSelect.jsx"},{"name":"EphemeralNote","sourcePath":"components/discord/EphemeralNote.jsx"},{"name":"SegmentedFilter","sourcePath":"components/nav/SegmentedFilter.jsx"},{"name":"Sidebar","sourcePath":"components/nav/Sidebar.jsx"},{"name":"SidebarSection","sourcePath":"components/nav/Sidebar.jsx"},{"name":"NavItem","sourcePath":"components/nav/Sidebar.jsx"},{"name":"StatusBar","sourcePath":"components/nav/StatusBar.jsx"},{"name":"StatusItem","sourcePath":"components/nav/StatusBar.jsx"},{"name":"SyncChip","sourcePath":"components/nav/SyncChip.jsx"},{"name":"TopBar","sourcePath":"components/nav/TopBar.jsx"},{"name":"Wordmark","sourcePath":"components/nav/TopBar.jsx"}],"sourceHashes":{"components/core/Button.jsx":"e671bf93601a","components/core/Checkbox.jsx":"8e4af7771f58","components/core/Field.jsx":"28497f1aeaac","components/core/Panel.jsx":"e590db7cabfa","components/core/Pill.jsx":"26f3235038f3","components/core/Select.jsx":"ef86d9a7d5c7","components/core/Tag.jsx":"70651fc6b174","components/data/DataTable.jsx":"1c6e0349cf64","components/data/DayHeader.jsx":"501bb93d4df1","components/data/QuorumMeter.jsx":"88394772f95c","components/data/RosterRow.jsx":"16dcd5d8503f","components/data/SessionRow.jsx":"c8f668c7dd18","components/data/SyncLog.jsx":"e4e56dbaeed1","components/discord/DiscordButtonRow.jsx":"cdcb45db8be1","components/discord/DiscordEmbed.jsx":"2947481f52d9","components/discord/DiscordMessage.jsx":"85f7f5d1816b","components/discord/DiscordSelect.jsx":"13dcbfafc9b6","components/discord/EphemeralNote.jsx":"e032b30b00f6","components/nav/SegmentedFilter.jsx":"898f5f8d37d2","components/nav/Sidebar.jsx":"e32500bd6bb7","components/nav/StatusBar.jsx":"6df187ad2a96","components/nav/SyncChip.jsx":"e73269fddcd2","components/nav/TopBar.jsx":"98f466912741","ui_kits/console/Agenda.jsx":"f1f3b2a1ef9f","ui_kits/console/CampaignPage.jsx":"d8b665972c5c","ui_kits/console/ConsoleApp.jsx":"51215dd27b78","ui_kits/console/DetailRail.jsx":"72f4d0cfa69c","ui_kits/console/PlayersPage.jsx":"fe4edad79e64","ui_kits/console/PollPage.jsx":"4d068c157dfa","ui_kits/console/data.js":"7327911738b7","ui_kits/discord/Chrome.jsx":"4754bf19ec8d","ui_kits/discord/DiscordApp.jsx":"490a4090a78a","ui_kits/discord/Posts.jsx":"c17722d835dc","ui_kits/discord/data.js":"a92ccebf0f5d","ui_kits/entry/EntryApp.jsx":"46271282368f","ui_kits/entry/Screens.jsx":"31a6c84a7ead"},"inlinedExternals":[],"unexposedExports":[]} */
 
 (() => {
 
-const __ds_ns = (window.OrreyDesignSystem_4c8cbd = window.OrreyDesignSystem_4c8cbd || {});
+const __ds_ns = (window.KithDesignSystem_4c8cbd = window.KithDesignSystem_4c8cbd || {});
 
 const __ds_scope = {};
 
@@ -1000,10 +1000,10 @@ Object.assign(__ds_scope, { DiscordEmbed });
 try { (() => {
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 function DiscordMessage({
-  author = 'Orrey',
+  author = 'Kith',
   bot = true,
   timestamp,
-  avatarInitials = 'OR',
+  avatarInitials = 'KI',
   children,
   style,
   ...rest
@@ -1496,7 +1496,7 @@ const {
   SessionRow,
   SegmentedFilter,
   Button
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 const COLS_FLAT = [{
   label: 'When',
   width: 86
@@ -1531,7 +1531,7 @@ const DAYNAME = {
 const VIEWS = {
   scheduling: {
     title: "What I'm scheduling",
-    lede: "Sessions still waiting on something — an answer, a poll, or a post. Orrey holds a poll for fourteen days; after that the date is yours to move.",
+    lede: "Sessions still waiting on something — an answer, a poll, or a post. Kith holds a poll for fourteen days; after that the date is yours to move.",
     filters: ['All', 'Quorum short', 'Poll open', 'Unposted'],
     match: a => UNSETTLED.includes(a.state),
     sub: {
@@ -1552,10 +1552,10 @@ const VIEWS = {
   }
 };
 function unsettledIds() {
-  return window.ORREY.agenda.filter(a => UNSETTLED.includes(a.state)).map(a => a.id);
+  return window.KITH.agenda.filter(a => UNSETTLED.includes(a.state)).map(a => a.id);
 }
 function settledIds() {
-  return window.ORREY.agenda.filter(a => !UNSETTLED.includes(a.state)).map(a => a.id);
+  return window.KITH.agenda.filter(a => !UNSETTLED.includes(a.state)).map(a => a.id);
 }
 function tally(roster = []) {
   const c = k => roster.filter(r => r[1] === k).length;
@@ -1577,11 +1577,11 @@ function Agenda({
 }) {
   const v = VIEWS[mode];
   const f = v.filters.includes(filter) ? filter : 'All';
-  const items = window.ORREY.agenda.filter(v.match).filter(a => f === 'All' ? true : v.sub[f](a));
+  const items = window.KITH.agenda.filter(v.match).filter(a => f === 'All' ? true : v.sub[f](a));
   const rows = [];
   let lastDay = null;
   items.forEach(a => {
-    const q = window.ORREY.campaigns.find(c => c.id === a.campaign);
+    const q = window.KITH.campaigns.find(c => c.id === a.campaign);
     if (grouped && a.day !== lastDay) {
       const parts = a.day.split(' ');
       rows.push(/*#__PURE__*/React.createElement(DayHeader, {
@@ -1702,12 +1702,12 @@ const {
   RosterRow,
   Tag,
   QuorumMeter
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function CampaignPage({
   campaign
 }) {
   const c = campaign;
-  const sessions = window.ORREY.agenda.filter(a => a.campaign === c.id);
+  const sessions = window.KITH.agenda.filter(a => a.campaign === c.id);
   const [auto, setAuto] = React.useState(c.id === 'umbra');
   const stateTone = {
     RUNNING: 'in',
@@ -1816,7 +1816,7 @@ function CampaignPage({
     actions: /*#__PURE__*/React.createElement(Button, {
       size: "sm"
     }, "Add")
-  }, window.ORREY.people.filter(p => p.on.includes(c.id)).map(p => /*#__PURE__*/React.createElement(RosterRow, {
+  }, window.KITH.people.filter(p => p.on.includes(c.id)).map(p => /*#__PURE__*/React.createElement(RosterRow, {
     key: p.id,
     name: p.name,
     initials: p.initials,
@@ -1829,7 +1829,7 @@ function CampaignPage({
       color: 'var(--text-muted)',
       margin: 'var(--space-6) 0 0'
     }
-  }, "A player with DMs closed is reminded by channel mention instead. Orrey learns this from error 50007 and does not retry."))), /*#__PURE__*/React.createElement("div", {
+  }, "A player with DMs closed is reminded by channel mention instead. Kith learns this from error 50007 and does not retry."))), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 'var(--space-8)'
     }
@@ -1899,7 +1899,7 @@ const {
   NavItem,
   StatusBar,
   StatusItem
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function ConsoleApp() {
   const [view, setView] = React.useState({
     kind: 'agenda',
@@ -1916,7 +1916,7 @@ function ConsoleApp() {
     setFilter('All');
     setSel((mode === 'scheduling' ? window.unsettledIds() : window.settledIds())[0]);
   };
-  const item = window.ORREY.agenda.find(a => a.id === sel);
+  const item = window.KITH.agenda.find(a => a.id === sel);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'grid',
@@ -1964,8 +1964,8 @@ function ConsoleApp() {
     })
   }), /*#__PURE__*/React.createElement(SidebarSection, {
     label: "Campaigns",
-    count: window.ORREY.campaigns.length
-  }), window.ORREY.campaigns.map(c => /*#__PURE__*/React.createElement(NavItem, {
+    count: window.KITH.campaigns.length
+  }), window.KITH.campaigns.map(c => /*#__PURE__*/React.createElement(NavItem, {
     key: c.id,
     color: c.color,
     label: c.name,
@@ -1979,7 +1979,7 @@ function ConsoleApp() {
     label: "Manage"
   }), /*#__PURE__*/React.createElement(NavItem, {
     label: "Players",
-    meta: window.ORREY.people.length,
+    meta: window.KITH.people.length,
     active: view.kind === 'players',
     onClick: () => setView({
       kind: 'players'
@@ -2001,7 +2001,7 @@ function ConsoleApp() {
     selected: sel,
     onSelect: setSel
   }), view.kind === 'campaign' && /*#__PURE__*/React.createElement(CampaignPage, {
-    campaign: window.ORREY.campaigns.find(c => c.id === view.id)
+    campaign: window.KITH.campaigns.find(c => c.id === view.id)
   }), view.kind === 'players' && /*#__PURE__*/React.createElement(PlayersPage, null), view.kind === 'poll' && /*#__PURE__*/React.createElement(PollPage, null), view.kind === 'agenda' && /*#__PURE__*/React.createElement(DetailRail, {
     item: item
   })), /*#__PURE__*/React.createElement(StatusBar, null, /*#__PURE__*/React.createElement(StatusItem, {
@@ -2035,7 +2035,7 @@ const {
   SyncLog,
   QuorumMeter,
   Tag
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function DetailRail({
   item
 }) {
@@ -2057,7 +2057,7 @@ function DetailRail({
       margin: 0
     }
   }, "Select a session to see who has answered."));
-  const c = window.ORREY.campaigns.find(x => x.id === item.campaign);
+  const c = window.KITH.campaigns.find(x => x.id === item.campaign);
   const t = window.tally(item.roster);
   const short = c && t.inCount < c.quorum;
   return /*#__PURE__*/React.createElement("aside", {
@@ -2126,7 +2126,7 @@ function DetailRail({
       marginBottom: 'var(--space-4)'
     }
   }, "Roster ", t.inCount, "/", t.total), item.roster.map(([pid, intent, role, note]) => {
-    const p = window.ORREY.people.find(x => x.id === pid) || {
+    const p = window.KITH.people.find(x => x.id === pid) || {
       name: pid,
       initials: '??'
     };
@@ -2173,7 +2173,7 @@ function DetailRail({
       marginBottom: 'var(--space-4)'
     }
   }, "Sync log"), /*#__PURE__*/React.createElement(SyncLog, {
-    entries: window.ORREY.log
+    entries: window.KITH.log
   })));
 }
 Object.assign(window, {
@@ -2191,7 +2191,7 @@ const {
   Pill,
   Tag,
   Avatar
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function PlayersPage() {
   const dmTone = {
     open: 'in',
@@ -2222,7 +2222,7 @@ function PlayersPage() {
       textTransform: 'uppercase',
       color: 'var(--text-muted)'
     }
-  }, window.ORREY.people.length, " known"), /*#__PURE__*/React.createElement(Button, {
+  }, window.KITH.people.length, " known"), /*#__PURE__*/React.createElement(Button, {
     style: {
       marginLeft: 'auto'
     }
@@ -2257,7 +2257,7 @@ function PlayersPage() {
       label: 'Feed',
       width: 110
     }]
-  }, window.ORREY.people.map(p => /*#__PURE__*/React.createElement("tr", {
+  }, window.KITH.people.map(p => /*#__PURE__*/React.createElement("tr", {
     key: p.id,
     style: {
       borderBottom: '1px solid var(--line-hair)'
@@ -2280,7 +2280,7 @@ function PlayersPage() {
       gap: 4
     }
   }, p.on.map(id => {
-    const c = window.ORREY.campaigns.find(x => x.id === id);
+    const c = window.KITH.campaigns.find(x => x.id === id);
     return /*#__PURE__*/React.createElement("i", {
       key: id,
       title: c.name,
@@ -2297,7 +2297,7 @@ function PlayersPage() {
       color: 'var(--text-muted)',
       marginLeft: 6
     }
-  }, p.on.map(id => window.ORREY.campaigns.find(x => x.id === id).name).join(', ').toLowerCase()))), /*#__PURE__*/React.createElement(Cell, null, /*#__PURE__*/React.createElement(Pill, {
+  }, p.on.map(id => window.KITH.campaigns.find(x => x.id === id).name).join(', ').toLowerCase()))), /*#__PURE__*/React.createElement(Cell, null, /*#__PURE__*/React.createElement(Pill, {
     tone: dmTone[p.dm]
   }, p.dm)), /*#__PURE__*/React.createElement(Cell, null, /*#__PURE__*/React.createElement("span", {
     style: {
@@ -2323,9 +2323,9 @@ const {
   Tag,
   DataTable,
   Cell
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function PollPage() {
-  const p = window.ORREY.poll;
+  const p = window.KITH.poll;
   const [picked, setPicked] = React.useState(p.dates.filter(d => d.winning).map(d => d.date));
   const toggle = d => setPicked(s => s.includes(d) ? s.filter(x => x !== d) : [...s, d]);
   const max = Math.max(...p.dates.map(d => d.count));
@@ -2496,7 +2496,7 @@ Object.assign(window, {
 
 // ui_kits/console/data.js
 try { (() => {
-window.ORREY = {
+window.KITH = {
   campaigns: [{
     id: 'umbra',
     name: 'Age of Umbra',
@@ -2773,7 +2773,7 @@ function DiscordChrome({
       color: 'var(--discord-muted)',
       padding: '0 8px 4px'
     }
-  }, "Campaigns"), window.ORREY_DISCORD.channels.map(c => {
+  }, "Campaigns"), window.KITH_DISCORD.channels.map(c => {
     const on = c.name === channel;
     return /*#__PURE__*/React.createElement("div", {
       key: c.name,
@@ -2840,7 +2840,7 @@ function DiscordChrome({
       fontSize: 13,
       color: 'var(--discord-muted)'
     }
-  }, "Orrey posts here. It never edits what it sent.")), /*#__PURE__*/React.createElement("div", {
+  }, "Kith posts here. It never edits what it sent.")), /*#__PURE__*/React.createElement("div", {
     style: {
       overflow: 'auto',
       paddingBottom: 16
@@ -2923,7 +2923,7 @@ const {
   DiscordButtonRow,
   DiscordSelect,
   EphemeralNote
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function names(list) {
   return list.length ? list.join(', ') : '—';
 }
@@ -3108,7 +3108,7 @@ function JeopardyNotice() {
 }
 function UpcomingReply() {
   return /*#__PURE__*/React.createElement(DiscordMessage, {
-    author: "Orrey",
+    author: "Kith",
     timestamp: "Today at 20:31"
   }, /*#__PURE__*/React.createElement(EphemeralNote, null, /*#__PURE__*/React.createElement(DiscordEmbed, {
     color: "var(--signal-500)",
@@ -3132,7 +3132,7 @@ function UpcomingReply() {
 }
 function RetiredPost() {
   return /*#__PURE__*/React.createElement(DiscordMessage, {
-    author: "Orrey",
+    author: "Kith",
     timestamp: "Today at 20:33"
   }, /*#__PURE__*/React.createElement(EphemeralNote, null, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3162,7 +3162,7 @@ Object.assign(window, {
 
 // ui_kits/discord/data.js
 try { (() => {
-window.ORREY_DISCORD = {
+window.KITH_DISCORD = {
   channels: [{
     name: 'session-planning',
     kind: 'text',
@@ -3193,7 +3193,7 @@ const {
   TopBar,
   Wordmark,
   Tag
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function EntryApp() {
   const [v, setV] = React.useState('Sign in');
   return /*#__PURE__*/React.createElement("div", {
@@ -3230,7 +3230,7 @@ const {
   StatusItem,
   DataTable,
   Cell
-} = window.OrreyDesignSystem_4c8cbd;
+} = window.KithDesignSystem_4c8cbd;
 function Shell({
   children,
   wide
@@ -3270,7 +3270,7 @@ function Login() {
       margin: 0,
       maxWidth: '44ch'
     }
-  }, "Discord is the only identity system. Orrey asks for ", /*#__PURE__*/React.createElement("code", {
+  }, "Discord is the only identity system. Kith asks for ", /*#__PURE__*/React.createElement("code", {
     style: {
       font: 'var(--type-log)',
       color: 'var(--text-primary)'
@@ -3317,7 +3317,7 @@ function Login() {
   }, "phase 2"))));
 }
 function FirstRun() {
-  const rows = [['Guild', 'the Orrey of Worlds', 'ok'], ['Scheduling channel', '#session-planning', 'ok'], ['Campaign roles', '4 adopted from Hermuz', 'ok'], ['Campaign channels', '4 adopted from Hermuz', 'ok'], ['Live scheduled events', '7 adopted', 'ok'], ['Orrey calendar', 'service account granted writer', 'pending']];
+  const rows = [['Guild', 'the Orrey of Worlds', 'ok'], ['Scheduling channel', '#session-planning', 'ok'], ['Campaign roles', '4 adopted from Hermuz', 'ok'], ['Campaign channels', '4 adopted from Hermuz', 'ok'], ['Live scheduled events', '7 adopted', 'ok'], ['Kith calendar', 'service account granted writer', 'pending']];
   return /*#__PURE__*/React.createElement(Shell, {
     wide: true
   }, /*#__PURE__*/React.createElement("div", {
@@ -3466,7 +3466,7 @@ function CalendarView() {
       font: 'var(--type-title)',
       margin: 0
     }
-  }, "Orrey calendar"), /*#__PURE__*/React.createElement(Pill, {
+  }, "Kith calendar"), /*#__PURE__*/React.createElement(Pill, {
     tone: "idle"
   }, "projection"), /*#__PURE__*/React.createElement(Tag, null, "ics feed \xB7 per campaign"), /*#__PURE__*/React.createElement("span", {
     style: {
@@ -3474,7 +3474,7 @@ function CalendarView() {
       font: 'var(--type-small)',
       color: 'var(--text-muted)'
     }
-  }, "Orrey writes here and nowhere else. Your Social calendar is never touched.")), /*#__PURE__*/React.createElement("div", {
+  }, "Kith writes here and nowhere else. Your Social calendar is never touched.")), /*#__PURE__*/React.createElement("div", {
     style: {
       border: '1px solid var(--line-structural)',
       background: 'var(--surface-chrome)'
@@ -3591,7 +3591,7 @@ function CalendarView() {
       color: 'var(--text-muted)',
       margin: 'var(--space-4) 0 0'
     }
-  }, "Ids are minted by Orrey in base32hex: insert, and on 409, update. The fingerprint is what stops the return path echoing."))), /*#__PURE__*/React.createElement(Panel, {
+  }, "Ids are minted by Kith in base32hex: insert, and on 409, update. The fingerprint is what stops the return path echoing."))), /*#__PURE__*/React.createElement(Panel, {
     title: "Attendees"
   }, /*#__PURE__*/React.createElement("p", {
     style: {
@@ -3599,11 +3599,11 @@ function CalendarView() {
       color: 'var(--text-secondary)',
       margin: 0
     }
-  }, "Orrey does not RSVP on anyone's behalf. Google's ", /*#__PURE__*/React.createElement("code", {
+  }, "Kith does not RSVP on anyone's behalf. Google's ", /*#__PURE__*/React.createElement("code", {
     style: {
       font: 'var(--type-log)'
     }
-  }, "responseStatus"), " is left alone; the authoritative answer is in Orrey and shown in Discord."))));
+  }, "responseStatus"), " is left alone; the authoritative answer is in Kith and shown in Discord."))));
 }
 Object.assign(window, {
   Login,

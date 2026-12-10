@@ -48,8 +48,8 @@ const pem = await testKeyPem();
 function watchEnv() {
   return {
     ...env,
-    PUBLIC_ORIGIN: "https://orrey.test",
-    GOOGLE_CALENDAR_ID: "orrey@group.calendar.google.com",
+    PUBLIC_ORIGIN: "https://kith.test",
+    GOOGLE_CALENDAR_ID: "kith@group.calendar.google.com",
     GOOGLE_SERVICE_ACCOUNT_EMAIL: "svc@example.iam.gserviceaccount.com",
     GOOGLE_SERVICE_ACCOUNT_KEY: pem,
   } as typeof env;
@@ -94,11 +94,11 @@ describe("opening one", () => {
 
     const watch = calls.find((call) => call.path.endsWith("/events/watch"));
     expect(watch?.path).toBe(
-      "/calendar/v3/calendars/orrey%40group.calendar.google.com/events/watch",
+      "/calendar/v3/calendars/kith%40group.calendar.google.com/events/watch",
     );
     expect(watch?.body).toMatchObject({
       type: "web_hook",
-      address: "https://orrey.test/google/notifications",
+      address: "https://kith.test/google/notifications",
     });
   });
 
@@ -143,7 +143,7 @@ describe("replacing one", () => {
     // The transcript is the assertion: open, then stop. The write in between is
     // what makes a failed stop harmless.
     expect(calls.map((call) => call.path)).toEqual([
-      "/calendar/v3/calendars/orrey%40group.calendar.google.com/events/watch",
+      "/calendar/v3/calendars/kith%40group.calendar.google.com/events/watch",
       "/calendar/v3/channels/stop",
     ]);
     expect(calls[1]?.body).toMatchObject({

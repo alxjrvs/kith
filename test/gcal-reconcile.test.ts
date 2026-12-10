@@ -48,7 +48,7 @@ const pem = await testKeyPem();
 function syncEnv(): Env {
   return {
     ...env,
-    GOOGLE_CALENDAR_ID: "orrey@group.calendar.google.com",
+    GOOGLE_CALENDAR_ID: "kith@group.calendar.google.com",
     GOOGLE_SERVICE_ACCOUNT_EMAIL: "svc@example.iam.gserviceaccount.com",
     GOOGLE_SERVICE_ACCOUNT_KEY: pem,
     OUTBOX: {
@@ -72,7 +72,7 @@ function event(over: Partial<CalendarEvent> = {}): CalendarEvent {
     location: "The Wreck",
     start: { dateTime: new Date(START * 1000).toISOString() },
     end: { dateTime: new Date((START + 4 * 3600) * 1000).toISOString() },
-    extendedProperties: { private: { orreySessionId: SESSION_ID } },
+    extendedProperties: { private: { kithSessionId: SESSION_ID } },
     ...over,
   };
 }

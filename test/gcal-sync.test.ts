@@ -41,7 +41,7 @@ const pem = await testKeyPem();
 function syncEnv() {
   return {
     ...env,
-    GOOGLE_CALENDAR_ID: "orrey@group.calendar.google.com",
+    GOOGLE_CALENDAR_ID: "kith@group.calendar.google.com",
     GOOGLE_SERVICE_ACCOUNT_EMAIL: "svc@example.iam.gserviceaccount.com",
     GOOGLE_SERVICE_ACCOUNT_KEY: pem,
   } as typeof env;
@@ -151,7 +151,7 @@ describe("the parameters it must never send", () => {
 
     await listCalendar(syncEnv());
 
-    expect(urls[0]).toContain("/calendars/orrey%40group.calendar.google.com/events");
+    expect(urls[0]).toContain("/calendars/kith%40group.calendar.google.com/events");
   });
 });
 

@@ -1,6 +1,6 @@
 ---
 name: cutover
-description: Phase 0 in one sitting — capture the guild's ids, deploy the Worker, repoint the Interactions Endpoint URL from the hermuz Worker to orrey, retire Hermuz, run the smoke test. Use when doing or resuming any of issues #10–#14; the order is load-bearing.
+description: Phase 0 in one sitting — capture the guild's ids, deploy the Worker, repoint the Interactions Endpoint URL from the hermuz Worker to kith, retire Hermuz, run the smoke test. Use when doing or resuming any of issues #10–#14; the order is load-bearing.
 ---
 
 # Phase 0 cutover
@@ -36,7 +36,7 @@ op run --env-file=.env.op -- node --experimental-strip-types scripts/adopt-ids.t
 
 Read the listing. Decide which role + channel is each of the four campaigns and
 which text channel is the scheduling channel — that mapping is yours, and phase
-2 (#26) enters it by hand. Note every scheduled event marked `ours`: Orrey
+2 (#26) enters it by hand. Note every scheduled event marked `ours`: Kith
 inherits authorship of those, so `CREATE_EVENTS` suffices.
 
 Then freeze the repo it is read from as a specification:
@@ -55,8 +55,8 @@ not start until a fallback is chosen.
 
 ```bash
 npm run db:migrate:remote                       # users, settings, jobs
-npx wrangler queues create orrey-outbox
-npx wrangler queues create orrey-outbox-dlq
+npx wrangler queues create kith-outbox
+npx wrangler queues create kith-outbox-dlq
 for s in DISCORD_APPLICATION_ID DISCORD_PUBLIC_KEY DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET; do
   op run --env-file=.env.op -- sh -c "printenv $s | npx wrangler secret put $s"
 done
@@ -66,7 +66,7 @@ npm run deploy
 Then, with the printed `*.workers.dev` origin:
 
 ```bash
-node --experimental-strip-types scripts/verify-endpoint.ts https://orrey.<account>.workers.dev
+node --experimental-strip-types scripts/verify-endpoint.ts https://kith.<account>.workers.dev
 ```
 
 All four lines must say `ok`. The 401 on a bad signature is what Discord probes
@@ -89,16 +89,16 @@ yet — it is the fallback until the smoke test passes.)
 **b. Repoint the Interactions Endpoint URL.** Developer Portal → the
 application → General Information → Interactions Endpoint URL → change
 `https://hermuz.<account>.workers.dev/interactions` to
-`https://orrey.<account>.workers.dev/interactions` → Save. Discord validates: a
+`https://kith.<account>.workers.dev/interactions` → Save. Discord validates: a
 PING it expects PONG for, and a bad signature it expects 401 for. If Save is
 refused, the Worker is not verifying — go back to step 3. From the moment it
-saves, every click and command in the guild lands on Orrey.
+saves, every click and command in the guild lands on Kith.
 
 **c. Drop the privileged intents, if any are still on.** Same application →
 Bot → Presence, Server Members, Message Content all off. Neither Worker has a
 gateway; the toggles are leftovers from the Render era.
 
-**d. Overwrite the guild commands with Orrey's four.**
+**d. Overwrite the guild commands with Kith's four.**
 
 ```bash
 op run --env-file=.env.op -- npm run commands:register
@@ -138,7 +138,7 @@ npx wrangler d1 execute orrey --remote --file ops/seed.sql
 ```
 
 **h. Link the privacy policy.** Portal → General Information → Privacy Policy
-URL → `https://orrey.<account>.workers.dev/privacy`. Closes the last box on #15.
+URL → `https://kith.<account>.workers.dev/privacy`. Closes the last box on #15.
 
 ## 5. Smoke test — #14
 

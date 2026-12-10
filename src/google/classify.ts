@@ -33,8 +33,10 @@ export interface SessionShape {
 /**
  * Which session an event belongs to, if any.
  *
- * `extendedProperties.private.orreySessionId` is what `eventBody` writes, so it
- * is the first answer. `calendar_links.gcal_event_id` is the fallback for an
+ * `extendedProperties.private.kithSessionId` is what `eventBody` writes, so it
+ * is the first answer. Events Kith wrote before the rename carry the old name,
+ * `orreySessionId`, until their next rewrite, and that is read as well. Google
+ * never rewrites an event on its own, so the old name is read for good. `calendar_links.gcal_event_id` is the fallback for an
  * event that predates the property, or one whose properties somebody stripped.
  *
  * **An event with neither is `foreign` and is left entirely alone.** People put
@@ -43,7 +45,8 @@ export interface SessionShape {
  * it did not write.
  */
 export function sessionIdOf(event: CalendarEvent, links: LinkRow[]): string | undefined {
-  const declared = event.extendedProperties?.private?.orreySessionId;
+  const props = event.extendedProperties?.private;
+  const declared = props?.kithSessionId ?? props?.orreySessionId;
   if (declared) return declared;
   return links.find((link) => link.gcalEventId === event.id)?.sessionId;
 }
@@ -61,7 +64,8 @@ export async function classifyEvent(
   if (event.status === "cancelled") return "deleted";
 
   // The comparison is against a fingerprint recomputed from what the event now
-  // shows — never against `extendedProperties.private.orreyFingerprint`.
+  // shows — never against `extendedProperties.private.kithFingerprint`
+  // (or the pre-rename `orreyFingerprint`).
   //
   // That property is written by `eventBody` and a human dragging an event leaves
   // it untouched, so trusting it would call every real change an echo of

@@ -9,7 +9,7 @@ export interface TopBarProps extends React.HTMLAttributes<HTMLElement> {
 export declare function TopBar(props: TopBarProps): JSX.Element;
 
 /**
- * The brand mark: set in type, because Orrey has no logo.
+ * The brand mark: set in type, because Kith has no logo.
  */
 export interface WordmarkProps extends React.HTMLAttributes<HTMLSpanElement> {
   /** px font size; 13 in chrome, 20+ on auth screens */

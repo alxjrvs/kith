@@ -26,7 +26,7 @@ const WATCH: Watch = {
 
 function push(headers: Record<string, string>, body?: string) {
   return app.fetch(
-    new Request("https://orrey.test/google/notifications", {
+    new Request("https://kith.test/google/notifications", {
       method: "POST",
       headers,
       ...(body === undefined ? {} : { body }),

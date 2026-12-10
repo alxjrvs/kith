@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 /**
- * The "only you can see this" footer. Every Orrey command answers ephemerally.
+ * The "only you can see this" footer. Every Kith command answers ephemerally.
  */
 export interface EphemeralNoteProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;

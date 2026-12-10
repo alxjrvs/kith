@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 /**
- * Append-only record of what Orrey did and what came back. Reads bottom-of-rail, never modal.
+ * Append-only record of what Kith did and what came back. Reads bottom-of-rail, never modal.
  */
 export interface SyncLogEntry {
   /** 24h time, e.g. "19:02" */

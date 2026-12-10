@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 /**
- * Orrey's post body in Discord. Every embed carries an as-of line, because posts are snapshots.
+ * Kith's post body in Discord. Every embed carries an as-of line, because posts are snapshots.
  */
 export interface EmbedField { name: React.ReactNode; value: React.ReactNode; inline?: boolean }
 export interface DiscordEmbedProps extends React.HTMLAttributes<HTMLDivElement> {

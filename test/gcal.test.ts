@@ -48,8 +48,8 @@ const pem = await testKeyPem();
 function googleEnv(over: Partial<Env> = {}): Env {
   return {
     ...env,
-    GOOGLE_CALENDAR_ID: "orrey@group.calendar.google.com",
-    GOOGLE_SERVICE_ACCOUNT_EMAIL: "orrey@example.iam.gserviceaccount.com",
+    GOOGLE_CALENDAR_ID: "kith@group.calendar.google.com",
+    GOOGLE_SERVICE_ACCOUNT_EMAIL: "kith@example.iam.gserviceaccount.com",
     GOOGLE_SERVICE_ACCOUNT_KEY: pem,
     ...over,
   } as Env;
@@ -63,7 +63,7 @@ const session = {
   location: "The Wreck",
 };
 const SESSION_ID = "age-of-umbra-s12";
-const CALENDAR = encodeURIComponent("orrey@group.calendar.google.com");
+const CALENDAR = encodeURIComponent("kith@group.calendar.google.com");
 
 async function seed(over: Partial<typeof session> = {}): Promise<void> {
   for (const statement of seedStatements(campaign, { ...session, ...over })) {
@@ -188,7 +188,7 @@ describe("projecting a session to Google", () => {
     const stored = await link();
 
     expect(apiCalls()[0]?.body?.extendedProperties).toEqual({
-      private: { orreySessionId: SESSION_ID, orreyFingerprint: stored?.fingerprint },
+      private: { kithSessionId: SESSION_ID, kithFingerprint: stored?.fingerprint },
     });
   });
 

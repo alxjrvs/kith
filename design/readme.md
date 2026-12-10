@@ -208,9 +208,9 @@ one leak in through a component.
 ## Logo
 
 **There is no logo.** No mark exists in the repo or anywhere the author provided. The brand
-is the name, set in type: `Wordmark` renders "KITH·OF WORLDS" in Space Grotesk 700,
+is the name, set in type: `Wordmark` renders "ORREY·OF WORLDS" in Space Grotesk 700,
 uppercase, tracked 0.14em, with the interpunct in blurple. The Discord bot avatar is
-"OR" in the same face. Nothing here was drawn or reconstructed. If a mark is commissioned,
+"KI" in the same face. Nothing here was drawn or reconstructed. If a mark is commissioned,
 it replaces `Wordmark` and `assets/` gains its first file.
 
 ## Type substitution

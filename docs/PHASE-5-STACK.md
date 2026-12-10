@@ -1,6 +1,6 @@
 # Phase 5 as a stack
 
-The plan for cutting [#7](https://github.com/alxjrvs/orrey/issues/7) — issues
+The plan for cutting [#7](https://github.com/jrvs-works/kith-town/issues/7) — issues
 #39–#42 — as thirteen stacked PRs. The workflow these follow is
 `.claude/skills/stack/SKILL.md`; this file is only the slicing, and it is a
 plan, not a contract: when a slice turns out wrong, change it here in the PR
@@ -102,7 +102,7 @@ the rebuild.
 no per-table seating — #7's open question is settled as one optional free-text
 column on `attendance`, which arrives one PR up. `PROPOSED` fails closed the way
 `campaigns.state` defaults to `FORMING`: `isProjectable` learns to ask the day in
-`p5/4`, and a day nobody has opened seating on is not a day Orrey publishes.
+`p5/4`, and a day nobody has opened seating on is not a day Kith publishes.
 
 ### 2. `p5/2-one-off-session` — exactly one parent · #39
 
@@ -198,7 +198,7 @@ base32hex id minted from the session id.
 
 *Review focus*: no projector gains a game-day code path — both still take a
 `ProjectionTarget` and read it. `isProjectable` fails closed. Writes still name
-the Orrey calendar only. This PR needs `p5/1` and `p5/2` and not `p5/3`; it sits
+the Kith calendar only. This PR needs `p5/1` and `p5/2` and not `p5/3`; it sits
 above `p5/3` because `p5/8` needs both this and the whole seating line, and a
 stack has no way to say "based on two branches".
 
@@ -458,7 +458,7 @@ the session and the person through `src/discord/custom-id.ts`; a non-organiser
 click is refused by the same guard the attended toggles use; the modal is
 prefilled from D1 and never from the message; a stored line is escaped by the
 same `escapeMarkdown` a note is, because it is somebody else's text on a post
-Orrey can never edit; the button is absent on a campaign session and on a single
+Kith can never edit; the button is absent on a campaign session and on a single
 day.
 
 *Review focus*: escaping and organiser-only. Also the id budget — namespace plus

@@ -1,6 +1,6 @@
 # Phase 8 — The veto default, as a stack
 
-[#173](https://github.com/alxjrvs/orrey/issues/173) is the epic. It replaces the
+[#173](https://github.com/jrvs-works/kith-town/issues/173) is the epic. It replaces the
 question phase 3 asks — *how many said yes* — with the one the games actually run
 on: *does anybody object*.
 
@@ -29,7 +29,7 @@ one and why every slice above it is additive.
 
 ## Why the veto is not a cancellation
 
-Because [#1](https://github.com/alxjrvs/orrey/issues/1) is right: *when the answer is
+Because [#1](https://github.com/jrvs-works/kith-town/issues/1) is right: *when the answer is
 no, the response is a date poll.* A veto does not call an evening off — it says the
 evening as scheduled will not work, which is a question about dates and not a
 decision about the session. So `p8/3` opens a poll and `CANCELLED` stays reachable
