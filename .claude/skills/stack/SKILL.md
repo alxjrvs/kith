@@ -25,7 +25,7 @@ every one open and reviewable now, landing bottom-first.
   PRs whenever its checkboxes split cleanly (see #18 in the phase-1 plan). A PR
   never spans two issues — a reviewer should never have to hold two goals.
 - **Under ~400 changed lines**, tests included. Over that, it is two PRs.
-- **Every PR is green on its own**: `npm run typecheck && npm test` pass at that
+- **Every PR is green on its own**: `bun run typecheck && bun run test` pass at that
   commit, with the tests for that slice in that PR. A PR that only goes green
   once the one above it lands is mis-sliced.
 - **Draft until CI is green**, then mark ready. Title in the repo's voice: a
@@ -47,7 +47,7 @@ every one open and reviewable now, landing bottom-first.
 4. Anything that depends only on a lower branch may **fork** rather than extend:
    the Google projection hangs off the outbox PR, not off the attendance chain.
    Same numbering, base set to the branch it forked from — on the PR, and in the
-   stack: `npm run stack -- base p1/8-gcal p1/3-outbox`. Record it when you cut
+   stack: `bun run stack -- base p1/8-gcal p1/3-outbox`. Record it when you cut
    the branch, because a fork the tooling has not been told about is a fork the
    next restack flattens back into the line.
 
@@ -80,9 +80,9 @@ child PR onto `main` automatically. Then:
 
 ```sh
 git fetch origin && git checkout main && git pull
-npm run stack -- status p1                  # what moved
-npm run stack -- restack p1 --apply         # replay the rest onto the new main
-npm run stack -- push p1 --apply            # --force-with-lease
+bun run stack -- status p1                  # what moved
+bun run stack -- restack p1 --apply         # replay the rest onto the new main
+bun run stack -- push p1 --apply            # --force-with-lease
 git branch -D p1/1-…                        # squashed: it rebases to 0 commits
 ```
 
@@ -103,14 +103,14 @@ Three rules about rewriting history here:
 
 ## Mechanics
 
-`scripts/stack.ts`, via `npm run stack --`:
+`scripts/stack.ts`, via `bun run stack --`:
 
 ```sh
-npm run stack -- status p1 --prs      # chain order, drift, remote state, PR state (needs gh)
-npm run stack -- restack p1           # print the rebase plan
-npm run stack -- restack p1 --apply   # run it, in order, returning you to the branch you were on
-npm run stack -- push p1 --apply      # force-with-lease the whole stack
-npm run stack -- base p1/8-gcal p1/3-outbox   # this one forks off that one
+bun run stack -- status p1 --prs      # chain order, drift, remote state, PR state (needs gh)
+bun run stack -- restack p1           # print the rebase plan
+bun run stack -- restack p1 --apply   # run it, in order, returning you to the branch you were on
+bun run stack -- push p1 --apply      # force-with-lease the whole stack
+bun run stack -- base p1/8-gcal p1/3-outbox   # this one forks off that one
 ```
 
 `status` says `NEEDS RESTACK` when a branch no longer sits on its parent's head —
