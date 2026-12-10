@@ -7,6 +7,8 @@ import { cadence } from "../format.ts";
 import { ToPage } from "../components/To.tsx";
 import { ListingEditor } from "../components/ListingEditor.tsx";
 import { GetJarvis } from "../components/GetJarvis.tsx";
+import { Button } from "@srdtown/ui/react/button";
+import { SubmitButton } from "../components/SubmitButton.tsx";
 
 export const VIS_LABEL: Record<Visibility, string> = { public: "Anyone", members: "The people on it", organisers: "Organisers only" };
 
@@ -152,9 +154,9 @@ export function LinkRow({
         <>
           <span className="pill">{VIS_LABEL[link.visibility]}</span>
           {removable ? (
-            <button type="button" className="btn" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => edits.removeLink.mutate(link.id)}>
+            <Button size="sm" onClick={() => edits.removeLink.mutate(link.id)}>
               Remove
-            </button>
+            </Button>
           ) : null}
         </>
       ) : null}
@@ -213,9 +215,9 @@ export function NewLink({ kind, id }: { kind: string; id: string }) {
         </div>
       </div>
       {edits.addLink.error ? <p className="notice error">{edits.addLink.error.message}</p> : null}
-      <button type="submit" className="btn primary" disabled={edits.addLink.isPending}>
+      <SubmitButton variant="primary" disabled={edits.addLink.isPending}>
         Add the link
-      </button>
+      </SubmitButton>
     </form>
   );
 }

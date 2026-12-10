@@ -7,6 +7,7 @@ import { inDays, leadLine, stamp } from "../format.ts";
 import { signInHref } from "../signin.ts";
 import { SeatSquares } from "../components/Squares.tsx";
 import { GetJarvis } from "../components/GetJarvis.tsx";
+import { Button } from "@srdtown/ui/react/button";
 
 const STATE_LABEL: Record<string, string> = {
   FORMING: "Forming",
@@ -118,9 +119,9 @@ function CatalogRow({ game }: { game: CatalogEntry }) {
         )}
       </span>
       {editing ? null : (
-        <button type="button" className="btn" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => setEditing(true)}>
+        <Button size="sm" onClick={() => setEditing(true)}>
           Edit
-        </button>
+        </Button>
       )}
       {editing ? (
         <div style={{ flex: "1 1 100%" }}>

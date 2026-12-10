@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMe } from "../api.ts";
 import { initials } from "../format.ts";
 import { signInHref } from "../signin.ts";
+import { Button } from "@srdtown/ui/react/button";
 
 /**
  * The one site header. Every signed-in page wears this same header, with the
@@ -46,9 +47,9 @@ export function Header({ over = false }: { over?: boolean }) {
           {me.user.avatarUrl ? <img src={me.user.avatarUrl} alt="" /> : initials(me.user.name)}
         </Link>
       ) : me ? (
-        <a className="btn primary" href={signInHref()}>
+        <Button variant="primary" href={signInHref()}>
           Sign in with Discord
-        </a>
+        </Button>
       ) : null}
     </header>
   );

@@ -2,6 +2,7 @@ import { useIntent, type AgendaRow as Row, type Intent } from "../api.ts";
 import { time } from "../format.ts";
 import { TallySquares } from "./Squares.tsx";
 import { ToTable } from "./To.tsx";
+import { Button } from "@srdtown/ui/react/button";
 
 export function statusOf(row: Row): { label: string; tone: string } {
   if (row.state === "CANCELLED") return { label: "Called off", tone: "out" };
@@ -71,14 +72,14 @@ export function AgendaRow({
         row.myIntent === "out" ? (
           <div className="row" style={{ gap: 10 }}>
             <span className="pill out">You can't make it</span>
-            <button type="button" className="btn" style={{ minHeight: 32, padding: "0 10px" }} disabled={intent.isPending} onClick={() => choose("in")}>
+            <Button size="sm" disabled={intent.isPending} onClick={() => choose("in")}>
               Actually, I can
-            </button>
+            </Button>
           </div>
         ) : (
-          <button type="button" className="btn" style={{ minHeight: 32, padding: "0 12px" }} disabled={intent.isPending} onClick={() => choose("out")}>
+          <Button size="sm" disabled={intent.isPending} onClick={() => choose("out")}>
             I can't make it
-          </button>
+          </Button>
         )
       ) : null}
       {answer && row.canAnswer && taking && !simple ? (

@@ -2,6 +2,7 @@ import { sendView } from "./views.ts";
 import { Navigate, Outlet, createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { Header } from "./components/Header.tsx";
+import { SiteFooter } from "./components/SiteFooter.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Games } from "./pages/Games.tsx";
 import { GameHome, PublicDay } from "./pages/GameHome.tsx";
@@ -45,7 +46,18 @@ function PublicOnly() {
   return <Navigate to="/" replace />;
 }
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound, errorComponent: Broken });
+/** Every page, then the site footer under it once Kith knows who is looking. */
+function Root() {
+  const me = useMe();
+  return (
+    <>
+      <Outlet />
+      {me.isPending ? null : <SiteFooter signedIn={me.data?.signedIn === true} />}
+    </>
+  );
+}
+
+const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFound, errorComponent: Broken });
 const shell = createRoute({ getParentRoute: () => rootRoute, id: "shell", component: Shell });
 
 /**

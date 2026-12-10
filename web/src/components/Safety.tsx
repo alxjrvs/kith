@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { useStopSign, useSuggestion } from "../api.ts";
+import { Button } from "@srdtown/ui/react/button";
+import { SubmitButton } from "./SubmitButton.tsx";
 
 /**
  * The stop sign: a safety tool, like the X-card. Anybody at the game can press
@@ -40,9 +42,9 @@ export function StopSign({ slug, game }: { slug: string; game: string }) {
             </p>
             <p className="muted">Take whatever time you need. Nobody needs a reason.</p>
             <div className="row">
-              <button type="button" className="btn primary" onClick={close}>
+              <Button variant="primary" onClick={close}>
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -54,12 +56,12 @@ export function StopSign({ slug, game }: { slug: string; game: string }) {
             </p>
             {stop.error ? <p className="notice error">{stop.error.message}</p> : null}
             <div className="row">
-              <button type="button" className="btn stop-confirm" disabled={stop.isPending} onClick={() => stop.mutate()}>
+              <Button variant="danger" className="stop-confirm" disabled={stop.isPending} onClick={() => stop.mutate()}>
                 {stop.isPending ? "Sending…" : "Yes, send it"}
-              </button>
-              <button type="button" className="btn" onClick={close}>
+              </Button>
+              <Button onClick={close}>
                 Not now
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -121,9 +123,9 @@ export function SuggestionBox({ slug }: { slug: string }) {
         {suggest.error ? <p className="notice error">{suggest.error.message}</p> : null}
         {left ? <p className="notice">Thanks. It's in the box{left === "anonymous" ? ", with no name on it" : ""}.</p> : null}
         <div className="row">
-          <button type="submit" className="btn primary" disabled={suggest.isPending || !text.trim()}>
+          <SubmitButton variant="primary" disabled={suggest.isPending || !text.trim()}>
             {suggest.isPending ? "Leaving it…" : "Leave a suggestion"}
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </section>

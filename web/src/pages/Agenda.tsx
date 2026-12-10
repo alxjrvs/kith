@@ -5,6 +5,13 @@ import { AgendaRow } from "../components/AgendaRow.tsx";
 import { asOf, inDays } from "../format.ts";
 import { signInHref } from "../signin.ts";
 import { GetJarvis } from "../components/GetJarvis.tsx";
+import { Button } from "@srdtown/ui/react/button";
+import { Segmented } from "@srdtown/ui/react/segmented";
+
+const SCOPES = [
+  { value: "mine", label: "Your games" },
+  { value: "public", label: "Everything you can see" },
+] as const;
 
 export function Agenda() {
   const me = useMe().data;
@@ -29,18 +36,16 @@ export function Agenda() {
         </div>
         <div className="row">
           {signedIn ? (
-            <div className="segmented" role="group" aria-label="Which games">
-              <button type="button" className="btn" aria-pressed={scope === "mine"} onClick={() => setScope("mine")}>
-                Your games
-              </button>
-              <button type="button" className="btn" aria-pressed={scope === "public"} onClick={() => setScope("public")}>
-                Everything you can see
-              </button>
-            </div>
+            <Segmented
+              label="Which games"
+              options={SCOPES}
+              value={scope}
+              onChange={(event) => setScope((event.currentTarget as HTMLElement & { value: "mine" | "public" }).value)}
+            />
           ) : me ? (
-            <a className="btn primary" href={signInHref()}>
+            <Button variant="primary" href={signInHref()}>
               Sign in to see your games
-            </a>
+            </Button>
           ) : null}
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
 } from "../signin.ts";
 import { InterestByName } from "./InterestByName.tsx";
 import { GetJarvis } from "./GetJarvis.tsx";
+import { Button } from "@srdtown/ui/react/button";
 
 const MINE: Record<NonNullable<Listing["mine"]>, string> = {
   in: "You're in",
@@ -32,7 +33,7 @@ const MINE: Record<NonNullable<Listing["mine"]>, string> = {
 export function SignupButtons({ listing, big = false }: { listing: Listing; big?: boolean }) {
   const me = useMe().data;
   const signup = useSignup(listing);
-  const size = big ? " big" : "";
+  const bigClass = big ? "big" : "";
   const full = listing.capacity !== null && listing.taken >= listing.capacity;
 
   // Back from Discord with a signup riding along for this listing: make it,
@@ -66,20 +67,21 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
     return (
       <div className="stack" style={{ gap: 8 }}>
         <div className="row">
-          <a
-            className={`btn primary${size}`}
+          <Button
+            variant="primary"
+            className={bigClass}
             href={signUpThroughSignIn(listing, "in")}
             onClick={() => noteLeftForSignIn(listing)}
           >
             {full ? "I Want To Play (join the waitlist)" : "I Want To Play"}
-          </a>
-          <a
-            className={`btn${size}`}
+          </Button>
+          <Button
+            className={bigClass}
             href={signUpThroughSignIn(listing, "interested")}
             onClick={() => noteLeftForSignIn(listing)}
           >
             Interested
-          </a>
+          </Button>
         </div>
         {fellOff ? <InterestByName listing={listing} /> : null}
       </div>
@@ -93,9 +95,9 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
     </div>
   ) : null;
   const invite = me.server === "approved" && me.invite ? (
-    <a className={`btn primary${size}`} href={me.invite} target="_blank" rel="noopener">
+    <Button variant="primary" className={bigClass} href={me.invite} target="_blank">
       Join the Kith Discord server
-    </a>
+    </Button>
   ) : null;
   const busy = signup.isPending && intent ? <p className="muted">Signing you up…</p> : null;
 
@@ -104,9 +106,9 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
       <div className="stack" style={{ gap: 8 }}>
         <div className="row">
           <span className="pill in">{MINE[listing.mine]}</span>
-          <button type="button" className={`btn${size}`} disabled={signup.isPending} onClick={() => signup.mutate("out")}>
+          <Button className={bigClass} disabled={signup.isPending} onClick={() => signup.mutate("out")}>
             Un-sign up
-          </button>
+          </Button>
         </div>
         {busy}
         {listing.held ? (
@@ -119,9 +121,9 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
           </>
         ) : null}
         {listing.channelUrl ? (
-          <a className={`btn${size}`} href={listing.channelUrl} target="_blank" rel="noopener">
+          <Button className={bigClass} href={listing.channelUrl} target="_blank">
             Go to the game's scheduling channel
-          </a>
+          </Button>
         ) : null}
         {error}
       </div>
@@ -131,17 +133,17 @@ export function SignupButtons({ listing, big = false }: { listing: Listing; big?
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row">
-        <button
-          type="button"
-          className={`btn primary${size}`}
+        <Button
+          variant="primary"
+          className={bigClass}
           disabled={signup.isPending}
           onClick={() => signup.mutate("in")}
         >
           {full ? "I Want To Play (join the waitlist)" : "I Want To Play"}
-        </button>
-        <button type="button" className={`btn${size}`} disabled={signup.isPending} onClick={() => signup.mutate("interested")}>
+        </Button>
+        <Button className={bigClass} disabled={signup.isPending} onClick={() => signup.mutate("interested")}>
           Interested
-        </button>
+        </Button>
       </div>
       {busy}
       {invite}

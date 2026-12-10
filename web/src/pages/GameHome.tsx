@@ -20,6 +20,8 @@ import { useGameApp } from "../pwa.ts";
 import { StopSign, SuggestionBox } from "../components/Safety.tsx";
 import { PastSessions } from "../components/PastSessions.tsx";
 import { GetJarvis } from "../components/GetJarvis.tsx";
+import { Button } from "@srdtown/ui/react/button";
+import { SubmitButton } from "../components/SubmitButton.tsx";
 
 const STATE_EYEBROW: Record<string, string> = {
   FORMING: "New campaign",
@@ -365,9 +367,9 @@ function BoardBase({ home }: { home: BoardHome }) {
           <>
             {next?.open ? <SignupButtons listing={next} big /> : null}
             {canEdit && !editing ? (
-              <button type="button" className="btn" onClick={() => setEditing(true)}>
+              <Button onClick={() => setEditing(true)}>
                 Edit the game
-              </button>
+              </Button>
             ) : null}
           </>
         }
@@ -469,9 +471,7 @@ function YourCharacter({ slug, seat }: { slug: string; seat: Seat }) {
       <div className="panel-body character-ask">
         {saved ? <p className="notice">Saved. Your character is on the roster.</p> : null}
         <div className="row">
-          <button
-            type="button"
-            className="btn"
+          <Button
             onClick={() => {
               setName(seat.character ?? "");
               setSheetUrl(seat.sheetUrl ?? "");
@@ -481,7 +481,7 @@ function YourCharacter({ slug, seat }: { slug: string; seat: Seat }) {
             }}
           >
             {seat.character ? "Edit your character" : "Add your character"}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -533,12 +533,12 @@ function YourCharacter({ slug, seat }: { slug: string; seat: Seat }) {
       </div>
       {save.error ? <p className="notice error">{save.error.message}</p> : null}
       <div className="row">
-        <button type="submit" className="btn primary" disabled={save.isPending || !name.trim()}>
+        <SubmitButton variant="primary" disabled={save.isPending || !name.trim()}>
           {save.isPending ? "Saving…" : "Save character"}
-        </button>
-        <button type="button" className="btn" onClick={() => setOpen(false)}>
+        </SubmitButton>
+        <Button onClick={() => setOpen(false)}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -635,23 +635,22 @@ function CancelSession({ row }: { row: Row }) {
           <span className="muted" style={{ fontSize: 13 }}>
             Call off {stamp(row.startsAt)}? Discord and calendars are told.
           </span>
-          <button
-            type="button"
-            className="btn danger"
-            style={{ minHeight: 32, padding: "0 10px" }}
+          <Button
+            variant="danger"
+            size="sm"
             disabled={cancel.isPending}
             onClick={() => cancel.mutate(row.sessionId, { onSuccess: () => setAsking(false) })}
           >
             Yes, cancel it
-          </button>
-          <button type="button" className="btn" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => setAsking(false)}>
+          </Button>
+          <Button size="sm" onClick={() => setAsking(false)}>
             Keep it
-          </button>
+          </Button>
         </>
       ) : (
-        <button type="button" className="btn" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => setAsking(true)}>
+        <Button size="sm" onClick={() => setAsking(true)}>
           Cancel this session
-        </button>
+        </Button>
       )}
       {cancel.error ? <p className="notice error" style={{ flex: "1 1 100%" }}>{cancel.error.message}</p> : null}
     </div>
