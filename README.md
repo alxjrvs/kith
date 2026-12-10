@@ -1,6 +1,6 @@
 # Kith
 
-Campaign and game-day scheduling for **the Orrey of Worlds** — a Discord bot and a small
+Campaign and game-day scheduling for **Kith.town** — a Discord bot and a small
 console, running as one Cloudflare Worker.
 
 Kith's own database is the source of truth. Discord and Google Calendar are displays.

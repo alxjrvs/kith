@@ -19,7 +19,7 @@ export function Home() {
     <main className="page" style={{ gap: 36 }}>
       <section className="row" style={{ alignItems: "stretch", gap: 24 }}>
         <div className="stack" style={{ flex: "1 1 440px", justifyContent: "center", gap: 14 }}>
-          <span className="label">{copy?.kicker ?? "The Orrey of Worlds"}</span>
+          <span className="label">{copy?.kicker ?? "Kith.town"}</span>
           <h1 style={{ fontSize: 40, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{copy?.title ?? "Every game we run, in one place."}</h1>
           <div className="muted" style={{ fontSize: 15, maxWidth: "50ch" }}>
             {copy?.body ? (

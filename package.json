@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Campaign and game-day scheduling for the Orrey of Worlds.",
+  "description": "Campaign and game-day scheduling for Kith.town.",
   "license": "MIT",
   "engines": {
     "node": ">=22",

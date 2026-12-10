@@ -5,7 +5,7 @@ function DiscordChrome({channel,children}){
       <nav style={{background:'#2b2d31',overflow:'auto'}}>
         <div style={{height:48,display:'flex',alignItems:'center',padding:'0 16px',
           boxShadow:'0 1px 0 rgba(0,0,0,.2)',fontSize:15,fontWeight:600,color:'#f2f3f5'}}>
-          The Orrey of Worlds</div>
+          Kith.town</div>
         <div style={{padding:'16px 8px'}}>
           <div style={{fontSize:11,fontWeight:700,letterSpacing:'.02em',textTransform:'uppercase',
             color:'var(--discord-muted)',padding:'0 8px 4px'}}>Campaigns</div>
