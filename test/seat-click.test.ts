@@ -7,6 +7,7 @@ import { InteractionResponseType, InteractionType, MessageFlags } from "../src/d
 import { createApp } from "../src/http/app.ts";
 import { signupsForDay } from "../src/game-days/signups.ts";
 import { fakeDiscord } from "./discord.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The click that takes the last seat.
@@ -68,6 +69,7 @@ beforeEach(async () => {
   for (const table of ["signups", "game_days", "games", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", maxPlayers: 5 });

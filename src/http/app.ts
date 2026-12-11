@@ -31,7 +31,8 @@ import { viewsByPage } from "../obs/views.ts";
 import { deleteUserData, describeReceipt } from "../privacy/delete.ts";
 import { feedFor, gameFeedFor, icsResponse } from "../ics/feed.ts";
 import { feedsPanel, rotateFeedToken } from "../ics/feeds-panel.ts";
-import { NotConfigured, isOrganiser } from "../console/roles.ts";
+import { NotConfigured } from "../console/roles.ts";
+import { canAct, isAdministered } from "../hub/visibility.ts";
 import { campaignSummaries, gameDaySummaries, gameSummaries } from "../console/api.ts";
 import { doorRows, letIn, turnAway } from "../hub/server-door.ts";
 import { markSuggestion, stopSignRows, suggestionRows } from "../hub/safety.ts";
@@ -56,7 +57,7 @@ import { writeRecap } from "../logs/recap.ts";
 import { storedWatch } from "../google/watch.ts";
 import { armSync } from "../google/sync.ts";
 import { cancelPlayed, cancelSession, lockSession } from "../sessions/lifecycle.ts";
-import { SETTING_DEFAULTS, SETTING_KEYS, settingOr } from "../db/settings.ts";
+import { SETTING_DEFAULTS, SETTING_KEYS, getSetting, settingOr } from "../db/settings.ts";
 import { openPollFromConsole } from "../console/polls.ts";
 import { InvalidCampaign, createCampaign, updateCampaign } from "../campaigns/write.ts";
 import { IllegalTransition, transition, type CampaignState } from "../campaigns/lifecycle.ts";
@@ -333,16 +334,18 @@ export function createApp() {
     const session = await sessionFrom(c.env, c.req.header("cookie"), new Date());
     if (!session) return c.json({ error: "Not signed in. Sign in with Discord on the front page." }, 401);
 
-    try {
-      if (!(await isOrganiser(c.env, session.userId))) {
-        return c.json({ error: "That is an organiser's to do." }, 403);
+    // The console is `HOME_CIRCLE`'s until the dashboard has one per circle.
+    if (!(await canAct(c.env, session.userId, { circleId: HOME_CIRCLE }))) {
+      // Nobody can run the circle at all: no owner, no organisers, no role.
+      // A 503 says that plainly rather than answering 403 and sending
+      // somebody hunting for a permission they already have.
+      if (!(await isAdministered(c.env, HOME_CIRCLE))) {
+        const missing = (await getSetting<string>(c.env, SETTING_KEYS.organiserRoleId, HOME_CIRCLE))
+          ? SETTING_KEYS.guildId
+          : SETTING_KEYS.organiserRoleId;
+        return c.json({ error: new NotConfigured(missing).message }, 503);
       }
-    } catch (error) {
-      // Kith does not know which role administers, so nobody does. A 503 says
-      // that plainly rather than answering 403 and sending somebody hunting for
-      // a permission they already have.
-      if (!(error instanceof NotConfigured)) throw error;
-      return c.json({ error: error.message }, 503);
+      return c.json({ error: "That is an organiser's to do." }, 403);
     }
 
     c.set("userId", session.userId);

@@ -12,6 +12,7 @@ import { loadProjectionTarget } from "../src/projection/target.ts";
 import { sessionLogs } from "../src/logs/session-log.ts";
 import { fakeDiscord } from "./discord.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The first of the recap's two doors.
@@ -115,6 +116,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await seed();
 });

@@ -16,6 +16,7 @@ import {
 import { deleteUserData } from "../src/privacy/delete.ts";
 import { fakeDiscord } from "./discord.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * Interested by typed Discord username, the fallback for somebody who fell off
@@ -120,6 +121,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1", FIRST_CIRCLE_ID);

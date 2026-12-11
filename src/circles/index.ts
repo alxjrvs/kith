@@ -117,3 +117,13 @@ async function sessionCircleOrNone(env: Env, sessionId: string): Promise<string 
     .get();
   return row?.campaign ?? row?.day ?? undefined;
 }
+
+/** The campaign a session belongs to, or null for a game day's or a gone one. */
+export async function campaignOfSession(env: Env, sessionId: string): Promise<string | null> {
+  const row = await db(env)
+    .select({ campaignId: schema.sessions.campaignId })
+    .from(schema.sessions)
+    .where(eq(schema.sessions.id, sessionId))
+    .get();
+  return row?.campaignId ?? null;
+}

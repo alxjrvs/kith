@@ -22,7 +22,8 @@ import { isGm } from "../campaigns/roster.ts";
 import { cancelPlayed, takesIntent } from "../sessions/lifecycle.ts";
 import { adminUser, runnerOf } from "./admin-dm.ts";
 import { loadProjectionTarget, sessionTitle, targetCircle } from "../projection/target.ts";
-import { HOME_CIRCLE, circleOfGuild, circleOfSession } from "../circles/index.ts";
+import { HOME_CIRCLE, campaignOfSession, circleOfGuild, circleOfSession } from "../circles/index.ts";
+import { canAct } from "../hub/visibility.ts";
 import { loginLink } from "../console/link.ts";
 import { issueLoginToken } from "../console/cookies.ts";
 import { mayRecap, writeRecap } from "../logs/recap.ts";
@@ -183,7 +184,7 @@ async function reschedule(interaction: Interaction, env: Env): Promise<Json> {
   if (sessionId === FIND_A_DAY) {
     // The sentinel is offered only to organisers, but a person can type any
     // value they like — so the check is here as well as in the suggestions.
-    if (!(await hasOrganiserRole(env, interaction))) {
+    if (!(await mayRunCircle(env, interaction))) {
       return ephemeral("Only an organiser can open a poll for a new day.");
     }
     return ephemeral(
@@ -380,7 +381,7 @@ async function handleAutocomplete(interaction: Interaction, env: Env): Promise<J
    * route behind it does its own, and so does everything downstream.
    */
   if (actor && focused?.name === "event" && interaction.data?.name === "reschedule") {
-    if (await hasOrganiserRole(env, interaction)) {
+    if (await mayRunCircle(env, interaction)) {
       choices.unshift({ name: "Find a new day — no session", value: FIND_A_DAY });
     }
   }
@@ -395,19 +396,26 @@ async function handleAutocomplete(interaction: Interaction, env: Env): Promise<J
 export const FIND_A_DAY = "new-day";
 
 /**
- * Whether the member holds the organiser role of `circleId`, the circle of the
- * row they are acting on. With no row (a new day from `/reschedule`), the
- * circle whose server the command came from; a server Kith has no circle for
- * has no organisers.
+ * Whether the person clicking may run `circleId`, the circle of the row they
+ * are acting on (`canAct`): its owner, an organiser Kith keeps, or a holder of
+ * its organiser role, read off the roles Discord signed into the payload. With
+ * no row (a new day from `/reschedule`), the circle whose server the command
+ * came from; a server Kith has no circle for has no organisers.
  */
-async function hasOrganiserRole(env: Env, interaction: Interaction, circleId?: string): Promise<boolean> {
+async function mayRunCircle(
+  env: Env,
+  interaction: Interaction,
+  circleId?: string,
+  campaignId?: string | null,
+): Promise<boolean> {
   const circle =
     circleId ?? (interaction.guild_id ? (await circleOfGuild(env, interaction.guild_id))?.id : undefined);
   if (!circle) return false;
-  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId, circle);
-  // Fail closed: an unseeded role id means nobody, which somebody notices.
-  if (!roleId) return false;
-  return interaction.member?.roles?.includes(roleId) ?? false;
+  return canAct(env, actorOf(interaction)?.id, {
+    circleId: circle,
+    ...(campaignId ? { campaignId } : {}),
+    memberRoles: interaction.member?.roles ?? [],
+  });
 }
 
 function optionOf(interaction: Interaction, name: string): string | undefined {
@@ -597,7 +605,7 @@ async function handleDoor(
   // An organiser in the server, or (in a DM, where Discord sends no roles) the
   // GM or host the ask was sent to.
   const allowed =
-    (await hasOrganiserRole(env, interaction, HOME_CIRCLE)) || (await decidersFor(env, userId)).includes(actor.id);
+    (await mayRunCircle(env, interaction, HOME_CIRCLE)) || (await decidersFor(env, userId)).includes(actor.id);
   if (!allowed) return ephemeral("Only an organiser or the game's GM can answer this.");
 
   // Answered already, maybe by another GM whose DM had the same buttons. The
@@ -1195,12 +1203,16 @@ async function refuseUnlessHost(
     case "no-host":
       // Nothing writes `game_days.host_user_id` yet, so a day with no host is
       // every day — refusing here would refuse the whole feature, and the
-      // console page the refusal used to name does not exist. The organiser
-      // role stands in: the same role that opens a poll for a day, read off the
-      // member the bot token resolved, still closed to a player, and still
-      // failing closed when the role id is unseeded. The host column stays the
-      // narrower check for when a writer lands.
-      return (await hasOrganiserRole(env, interaction, await circleOfSession(env, sessionId)))
+      // console page the refusal used to name does not exist. Whoever may run
+      // the session's circle or campaign stands in (`canAct`): still closed to
+      // a player, and still failing closed when the role id is unseeded. The
+      // host column stays the narrower check for when a writer lands.
+      return (await mayRunCircle(
+        env,
+        interaction,
+        await circleOfSession(env, sessionId),
+        await campaignOfSession(env, sessionId),
+      ))
         ? undefined
         : ephemeral("Only an organiser can record what was played.");
     default:

@@ -10,6 +10,7 @@ import { STOP_SIGN_JOB, retryStopSign } from "../src/hub/safety.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { fakeDiscord } from "./discord.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The stop sign and the suggestion box on a game's home base: the stop sign
@@ -99,6 +100,7 @@ beforeEach(async () => {
   for (const table of ["stop_signs", "suggestions", "audit_log", "jobs", "campaigns", "games", "discord_tokens", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1", FIRST_CIRCLE_ID);

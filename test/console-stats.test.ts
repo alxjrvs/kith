@@ -10,6 +10,7 @@ import { loadScheduleStats } from "../src/stats/schedule.ts";
 import { loadDaysStats } from "../src/stats/game-day.ts";
 import type { Env, OutboxMessage } from "../src/env.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * Two pages, and the promise that nothing on them reaches Discord.
@@ -161,6 +162,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await seed();

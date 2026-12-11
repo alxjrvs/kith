@@ -164,8 +164,10 @@ export async function getGlobalSetting<T>(env: Env, key: GlobalSettingKey): Prom
  * (the console's `putSetting`, which writes its audit row in the same batch).
  * `null` takes the setting away.
  *
- * The admin is also the circle's owner until the console can name one on its
- * own, so writing it writes both, or neither.
+ * The admin is only who Kith DMs. It is not the circle's owner: the owner may
+ * run the circle (`canAct`), and naming somebody to get a board game's
+ * suggestions must not hand them that. Migration 0027 made the admin of the
+ * day the first circle's owner, once.
  */
 export function settingWrites(
   env: Env,
@@ -195,10 +197,7 @@ export function settingWrites(
     // here on the circle's row is the only word (see `getSetting`).
     const legacy =
       circleId === FIRST_CIRCLE_ID ? [d.delete(schema.settings).where(eq(schema.settings.key, key))] : [];
-    if (key !== SETTING_KEYS.adminUserId) return [write, ...legacy];
-    // The circle row first: a first circle that has gone missing comes back
-    // before its setting row needs it.
-    return [circleColumn(env, circleId, { ownerUserId: cleared ? null : String(value) }), write, ...legacy];
+    return [write, ...legacy];
   }
   return globalWrite(env, key as GlobalSettingKey, cleared ? null : value);
 }
@@ -223,7 +222,7 @@ function globalWrite(env: Env, key: GlobalSettingKey, value: unknown): [BatchIte
  * update: a database whose first circle was removed by hand gets it back
  * rather than a write that quietly changes nothing.
  */
-function circleColumn(env: Env, circleId: string, column: { guildId?: string | null; ownerUserId?: string | null }) {
+function circleColumn(env: Env, circleId: string, column: { guildId: string | null }) {
   const d = db(env);
   if (circleId !== FIRST_CIRCLE_ID) {
     return d

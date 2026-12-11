@@ -90,6 +90,29 @@ export const circleSettings = sqliteTable(
 );
 
 /**
+ * The people who may run a circle beside its owner: add a game, change its
+ * Settings, answer for any table in it. Kith keeps them itself, so a circle can
+ * be administered without a Discord role; a server's organiser role (the
+ * `discord.organiser_role_id` setting) still grants the same, read with the
+ * bot token. `canAct` (src/hub/visibility.ts) reads both.
+ *
+ * `user_id` is a Discord id and not a foreign key, like a circle's owner: an
+ * organiser may be named before they first sign in.
+ */
+export const circleOrganisers = sqliteTable(
+  "circle_organisers",
+  {
+    circleId: text("circle_id")
+      .notNull()
+      .references(() => circles.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    addedBy: text("added_by"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.circleId, t.userId] })],
+);
+
+/**
  * Who may see a thing on the site.
  *
  * `public` is anyone, signed in or not: the catalog, open listings, splash

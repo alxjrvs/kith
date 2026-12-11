@@ -10,6 +10,7 @@ import { forgetOrganisers } from "../src/http/hub.ts";
 import { resetCmsCache } from "../src/cms/client.ts";
 import { plain } from "../src/hub/public-campaigns.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The site's API. What matters: anybody can read what is public and nothing
@@ -94,6 +95,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
 

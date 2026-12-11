@@ -9,6 +9,7 @@ import { logsForCampaign, logsForSession } from "../src/console/logs.ts";
 import { sessionLogs } from "../src/logs/session-log.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The read side of the log, and the second door on to the one writer.
@@ -133,6 +134,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await seed();

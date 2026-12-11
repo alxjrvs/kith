@@ -161,6 +161,18 @@ describe("the gate", () => {
     });
   });
 
+  it("lets the circle's owner and a stored organiser through without the role, and asks Discord nothing", async () => {
+    await seedUser("1001");
+    await seedUser("1002");
+    await clearSetting(env, SETTING_KEYS.organiserRoleId, FIRST_CIRCLE_ID);
+    await env.DB.prepare("UPDATE circles SET owner_user_id = '1001' WHERE id = 'kith'").run();
+    await db(env).insert(schema.circleOrganisers).values({ circleId: FIRST_CIRCLE_ID, userId: "1002" });
+
+    expect((await api("/api/me", await cookieFor("1001"))).status).toBe(200);
+    expect((await api("/api/me", await cookieFor("1002"))).status).toBe(200);
+    expect(calls.some((call) => call.url.includes("/members/"))).toBe(false);
+  });
+
   it("reads the role again on the next request", async () => {
     await seedUser("1001");
     const cookie = await cookieFor("1001");

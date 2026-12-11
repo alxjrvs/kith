@@ -12,6 +12,7 @@ import { RESCHEDULE_JOB } from "../src/polls/reschedule.ts";
 import { GM_ASK_JOB, gmCallId } from "../src/sessions/gm-call.ts";
 import type { OutboxMessage } from "../src/env.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * Somebody can't make it, and the GM decides (Jrvs, 2026-11-24): the GM is asked
@@ -108,6 +109,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.timezone, "America/New_York", FIRST_CIRCLE_ID);
   const statements = seedStatements(

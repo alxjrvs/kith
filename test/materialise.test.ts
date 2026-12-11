@@ -6,6 +6,7 @@ import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
 import { handleScheduled } from "../src/cron/scheduled.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The hourly tick. What is worth testing is the three things it must not do:
@@ -40,6 +41,7 @@ beforeEach(async () => {
   for (const table of ["jobs", "attendance", "sessions", "campaigns", "games", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.horizonSessions, 3, FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.attendanceLeadDays, 10, FIRST_CIRCLE_ID);

@@ -11,6 +11,7 @@ import { act, classifyAll, reconcile } from "../src/google/sync.ts";
 import { handleScheduled } from "../src/cron/scheduled.ts";
 import type { CalendarEvent } from "../src/google/sync.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * D1 wins, and the nightly sweep.
@@ -161,6 +162,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await seed();
 });

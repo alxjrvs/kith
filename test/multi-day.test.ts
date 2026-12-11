@@ -10,6 +10,7 @@ import { capacityOf, signupsForDay } from "../src/game-days/signups.ts";
 import { promoteFromWaitlist } from "../src/game-days/promote.ts";
 import { attendanceRows } from "../src/attendance/rows.ts";
 import { fakeDiscord } from "./discord.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * Coming to the day?
@@ -85,6 +86,7 @@ beforeEach(async () => {
   for (const table of ["attendance", "signups", "sessions", "game_days", "games", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", minPlayers: 3, maxPlayers: 4 });

@@ -4,6 +4,7 @@ import { db, schema } from "../src/db/index.ts";
 import { computeDayStats, loadDayStats, type DayRow } from "../src/stats/game-day.ts";
 import { transition } from "../src/game-days/lifecycle.ts";
 import { claimSeat } from "../src/game-days/signups.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * How a day went.
@@ -150,6 +151,7 @@ describe("loading it", () => {
     ]) {
       await env.DB.prepare(`DELETE FROM ${table}`).run();
     }
+    await resetSettings();
     await db(env)
       .insert(schema.games)
       .values({ id: "blades", name: "Blades in the Dark", maxPlayers: 2 });
