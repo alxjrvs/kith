@@ -5,6 +5,7 @@ import { SETTING_DEFAULTS, SETTING_KEYS, settingOr } from "../db/settings.ts";
 import { agendaBetween, windowAround, type AgendaRow } from "../console/agenda.ts";
 import { canSee, type Viewer } from "./visibility.ts";
 import { siteVisibility } from "../projection/staging.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /**
  * The site's agenda: the console's `agendaBetween`, read as the viewer.
@@ -30,7 +31,12 @@ export async function agendaFor(
   days = 42,
 ): Promise<{ asOf: number; rows: HubAgendaRow[] }> {
   const window = windowAround(asOf, days);
-  const timeZone = await settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS[SETTING_KEYS.timezone]);
+  const timeZone = await settingOr<string>(
+    env,
+    SETTING_KEYS.timezone,
+    SETTING_DEFAULTS[SETTING_KEYS.timezone],
+    HOME_CIRCLE,
+  );
   const agenda = await agendaBetween(env, window.from, window.to, asOf, timeZone);
   if (agenda.rows.length === 0) return { asOf: agenda.asOf, rows: [] };
 

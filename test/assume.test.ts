@@ -7,6 +7,7 @@ import { seedStatements } from "../src/db/seed-sql.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { armAssume, assumeAttendance, attendedFrom } from "../src/attendance/assume.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Nobody ticks a register at a table, so Kith assumes — and marks the
@@ -76,7 +77,7 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "campaign_members", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }

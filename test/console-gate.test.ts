@@ -8,6 +8,7 @@ import { createApp } from "../src/http/app.ts";
 import { issueSession, SESSION_COOKIE } from "../src/console/cookies.ts";
 import { sessionFrom } from "../src/console/session.ts";
 import { storedTokens } from "../src/console/oauth.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The gate, and the rotating pair behind it. The important claim is that a
@@ -90,8 +91,8 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM discord_tokens").run();
   await env.DB.prepare("DELETE FROM users").run();
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {
@@ -146,7 +147,7 @@ describe("the gate", () => {
 
   it("fails closed when the organiser role has not been seeded", async () => {
     await seedUser("1001");
-    await clearSetting(env, SETTING_KEYS.organiserRoleId);
+    await clearSetting(env, SETTING_KEYS.organiserRoleId, FIRST_CIRCLE_ID);
 
     // Nobody being an organiser is wrong in a way somebody notices at once.
     // Everybody being one is wrong in a way nobody notices until it matters.

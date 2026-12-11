@@ -8,6 +8,7 @@ import { scheduledEventBody, EntityType } from "../src/discord/events.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { project } from "../src/queue/consumer.ts";
 import { claim, find, record } from "../src/projection/publications.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Discord itself, scripted. Every call the projector makes lands here, so the
@@ -66,7 +67,7 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM campaigns").run();
   await resetSettings();
   guildId = `g${++guilds}`;
-  await setSetting(env, SETTING_KEYS.guildId, guildId);
+  await setSetting(env, SETTING_KEYS.guildId, guildId, FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {

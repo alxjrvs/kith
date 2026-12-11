@@ -6,6 +6,7 @@ import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { createApp } from "../src/http/app.ts";
 import { SESSION_COOKIE, issueSession } from "../src/console/cookies.ts";
 import { LAG } from "../src/ics/feeds-panel.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The feeds panel.
@@ -108,7 +109,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {

@@ -10,6 +10,7 @@ import { InteractionType } from "../src/discord/types.ts";
 import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * One day per winning date. A multi-kind poll can win more than one, and then
@@ -124,8 +125,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling", FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {

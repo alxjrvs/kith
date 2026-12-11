@@ -6,6 +6,7 @@ import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { DISCORD_EVENT_HORIZON, enforceEventCap, surfacesFor } from "../src/campaigns/event-cap.ts";
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
 import type { OutboxMessage } from "../src/env.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Discord holds two upcoming events per campaign; D1 and Google run further
@@ -62,7 +63,7 @@ beforeEach(async () => {
   for (const table of ["jobs", "sessions", "campaigns", "games", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+  await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
   await db(env).insert(schema.campaigns).values(campaign);
 });
 
@@ -168,7 +169,7 @@ describe("rolling the horizon forward", () => {
 
 describe("the hourly tick, with the cap", () => {
   it("rolls the horizon for a campaign that gained nothing this hour", async () => {
-    await setSetting(env, SETTING_KEYS.horizonSessions, 3);
+    await setSetting(env, SETTING_KEYS.horizonSessions, 3, FIRST_CIRCLE_ID);
     const e = outboxEnv();
 
     await materialiseHorizon(e, NOW);

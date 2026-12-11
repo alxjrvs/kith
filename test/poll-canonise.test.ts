@@ -9,6 +9,7 @@ import { InteractionResponseType, InteractionType, MessageFlags } from "../src/d
 import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { resetSettings } from "./reset-settings.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The rule proposes, the organiser disposes. The Canonise button sits on a post
@@ -120,8 +121,8 @@ beforeEach(async () => {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await seed();
 });
 
@@ -178,7 +179,7 @@ describe("who may close a poll", () => {
   });
 
   it("fails closed when nobody has seeded the role id", async () => {
-    await clearSetting(env, SETTING_KEYS.organiserRoleId);
+    await clearSetting(env, SETTING_KEYS.organiserRoleId, FIRST_CIRCLE_ID);
 
     const res = await app.fetch(
       await click("canon", "someone-else", [ORGANISER_ROLE]),

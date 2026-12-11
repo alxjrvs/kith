@@ -5,7 +5,7 @@ import { requireGuildId } from "../db/settings.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { asDiscordFailure, postMessage } from "../discord/rest.ts";
 import { claim, record, recordFailure, release } from "../projection/publications.ts";
-import type { ProjectionTarget } from "../projection/target.ts";
+import { targetCircle, type ProjectionTarget } from "../projection/target.ts";
 import { attendanceRows } from "./rows.ts";
 import { renderDayOfPost } from "./render.ts";
 import { channelOf } from "./thread.ts";
@@ -40,7 +40,7 @@ export async function postDayOfOnce(env: Env, target: ProjectionTarget): Promise
     rows: await attendanceRows(env, session.id),
     asOf: new Date(),
   });
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, targetCircle(target));
 
   const ref = {
     surface: "discord",

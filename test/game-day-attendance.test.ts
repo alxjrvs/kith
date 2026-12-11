@@ -12,6 +12,7 @@ import { postAttendancePost } from "../src/attendance/post.ts";
 import { startSessionThread } from "../src/attendance/thread.ts";
 import { claimSeat, withdraw } from "../src/game-days/signups.ts";
 import { promoteFromWaitlist } from "../src/game-days/promote.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The seated are the roster.
@@ -105,7 +106,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", minPlayers: 3, maxPlayers: 4 });
@@ -258,7 +259,7 @@ describe("does it run", () => {
 
 describe("where the post goes", () => {
   it("into the day's thread, not the scheduling channel", async () => {
-    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling");
+    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling", FIRST_CIRCLE_ID);
     await day();
     const ids = await people(2);
     for (const id of ids) await claimSeat(env, DAY_ID, id);

@@ -30,9 +30,9 @@ export async function runnerOf(
   return undefined;
 }
 
-/** Whoever runs Kith, from Settings. */
-export async function adminUser(env: Env): Promise<string | undefined> {
-  return (await getSetting<string>(env, SETTING_KEYS.adminUserId)) ?? undefined;
+/** Whoever runs a circle, from its Settings. */
+export async function adminUser(env: Env, circleId: string): Promise<string | undefined> {
+  return (await getSetting<string>(env, SETTING_KEYS.adminUserId, circleId)) ?? undefined;
 }
 
 export type DmOnce = { outcome: "sent"; messageId: string } | { outcome: "already" } | { outcome: "closed" };
@@ -46,9 +46,22 @@ export type DmOnce = { outcome: "sent"; messageId: string } | { outcome: "alread
  */
 export async function dmOnce(
   env: Env,
-  { to, targetId, label, payload }: { to: string; targetId: string; label: string; payload: MessagePayload },
+  {
+    to,
+    targetId,
+    label,
+    payload,
+    circleId,
+  }: {
+    to: string;
+    targetId: string;
+    label: string;
+    payload: MessagePayload;
+    /** The circle the DM is about, whose server's governor it queues behind. */
+    circleId: string;
+  },
 ): Promise<DmOnce> {
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleId);
   const ref = { surface: "discord", kind: "message", targetId, label } as const;
   const { mine } = await claim(env, ref);
   if (!mine) return { outcome: "already" };

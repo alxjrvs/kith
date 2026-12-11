@@ -3,7 +3,7 @@ import { db, schema } from "../db/index.ts";
 import { eq } from "drizzle-orm";
 import { SETTING_DEFAULTS, SETTING_KEYS, settingOr } from "../db/settings.ts";
 import { sameTimeDaysLater } from "../campaigns/recurrence.ts";
-import { loadProjectionTarget } from "../projection/target.ts";
+import { loadProjectionTarget, targetCircle } from "../projection/target.ts";
 import { attendanceRows } from "../attendance/rows.ts";
 import { quorumOf } from "../attendance/quorum.ts";
 import { rosterOf } from "../campaigns/roster.ts";
@@ -108,7 +108,7 @@ export async function openRescheduleFor(
     return { ok: false, reason: "no-veto" };
   }
 
-  const timezone = await settingOr(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone);
+  const timezone = await settingOr(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone, targetCircle(target));
   const dates = proposalsFor(session, { timezone, now });
   if (dates.length === 0) return { ok: false, reason: "no-dates" };
 

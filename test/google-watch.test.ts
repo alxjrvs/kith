@@ -1,7 +1,7 @@
 import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SETTING_KEYS, getSetting, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, getGlobalSetting, setGlobalSetting } from "../src/db/settings.ts";
 import { clearTokenCache } from "../src/google/calendar.ts";
 import {
   ASSUMED_TTL_SECONDS,
@@ -175,7 +175,7 @@ describe("replacing one", () => {
 describe("the renewal window", () => {
   async function store(expiresInSeconds: number) {
     const now = Math.floor(Date.now() / 1000);
-    await setSetting(watchEnv(), SETTING_KEYS.googleWatch, {
+    await setGlobalSetting(watchEnv(), SETTING_KEYS.googleWatch, {
       channelId: "old",
       resourceId: "old-resource",
       token: "old-token",
@@ -232,7 +232,7 @@ describe("the window against the TTL Google issues", () => {
     // than the window, this is the shape of the failure it prevents: a channel
     // that is due the moment it is opened, renewed every tick, for ever.
     const now = Math.floor(Date.now() / 1000);
-    await setSetting(watchEnv(), SETTING_KEYS.googleWatch, {
+    await setGlobalSetting(watchEnv(), SETTING_KEYS.googleWatch, {
       channelId: "short",
       resourceId: "short-resource",
       token: "t",
@@ -267,13 +267,13 @@ describe("the tick that calls it", () => {
       { scheduledTime: Date.parse("2026-09-20T04:01:00Z") } as ScheduledController,
       watchEnv(),
     );
-    expect(await getSetting(watchEnv(), SETTING_KEYS.googleWatch)).toBeUndefined();
+    expect(await getGlobalSetting(watchEnv(), SETTING_KEYS.googleWatch)).toBeUndefined();
 
     await handleScheduled(
       { scheduledTime: Date.parse("2026-09-20T04:00:00Z") } as ScheduledController,
       watchEnv(),
     );
-    expect(await getSetting(watchEnv(), SETTING_KEYS.googleWatch)).toMatchObject({
+    expect(await getGlobalSetting(watchEnv(), SETTING_KEYS.googleWatch)).toMatchObject({
       resourceId: "resource-1",
     });
   });

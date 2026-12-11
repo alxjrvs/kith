@@ -11,6 +11,7 @@ import { postNoticeOnce } from "../attendance/notice.ts";
 import {
   loadProjectionTarget,
   sessionTitle,
+  targetCircle,
   type ProjectionTarget,
 } from "../projection/target.ts";
 import { escapeMarkdown } from "../discord/markdown.ts";
@@ -141,11 +142,12 @@ export async function moveSession(
   // A running campaign's session is reminded on the day of its new date, and
   // asked nothing before it; anything else keeps its check and its ladder.
   // Either way the old day's rows move with it.
+  const circleId = targetCircle(after);
   if (isDayOf(after)) {
-    await armDayOf(env, sessionId, when.startsAt);
+    await armDayOf(env, sessionId, when.startsAt, circleId);
   } else {
-    await armJeopardyCheck(env, sessionId, when.startsAt);
-    await armReminders(env, sessionId, when.startsAt);
+    await armJeopardyCheck(env, sessionId, when.startsAt, circleId);
+    await armReminders(env, sessionId, when.startsAt, circleId);
   }
   await armAssume(env, sessionId, when.endsAt);
 

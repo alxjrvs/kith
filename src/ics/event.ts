@@ -3,6 +3,7 @@ import { SETTING_DEFAULTS, SETTING_KEYS, settingOr } from "../db/settings.ts";
 import { eventIdFor } from "../google/event-id.ts";
 import { sessionTitle, type ProjectionTarget } from "../projection/target.ts";
 import type { IcsEvent } from "./serialise.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /**
  * One session as an ICS event, from the same session-plus-campaign shape the
@@ -43,5 +44,5 @@ export async function icsEventFor(target: ProjectionTarget): Promise<IcsEvent> {
 
 /** The zone the feed's `DTSTART`s are written in. */
 export function feedZone(env: Env): Promise<string> {
-  return settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS[SETTING_KEYS.timezone]);
+  return settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS[SETTING_KEYS.timezone], HOME_CIRCLE);
 }

@@ -7,6 +7,7 @@ import { parseDates } from "../polls/parse-dates.ts";
 import { openPoll } from "../polls/open.ts";
 import type { WinRule } from "../polls/win-rule.ts";
 import { isStagingParent, schedulingChannel } from "../projection/staging.ts";
+import { circleForPoll } from "../circles/index.ts";
 
 /**
  * The console's way in to the same `openPoll` the modal uses.
@@ -78,7 +79,14 @@ export async function openPollFromConsole(
         .get()
     : undefined;
 
-  const timeZone = (await getSetting<string>(env, SETTING_KEYS.timezone)) ?? "Europe/London";
+  // The poll's circle, found the way `openPoll` finds it.
+  const circleId = await circleForPoll(
+    env,
+    typeof body.campaignId === "string" ? body.campaignId : undefined,
+    gameId,
+    typeof body.targetSessionId === "string" ? body.targetSessionId : undefined,
+  );
+  const timeZone = (await getSetting<string>(env, SETTING_KEYS.timezone, circleId)) ?? "Europe/London";
   const minutes =
     (typeof body.durationMinutes === "number" ? body.durationMinutes : undefined) ??
     game?.defaultDurationMinutes ??
@@ -124,7 +132,7 @@ export async function openPollFromConsole(
       : {}),
     ...(winRule ? { winRule } : {}),
     ...(typeof body.winThreshold === "number" ? { winThreshold: body.winThreshold } : {}),
-    channelId: (await schedulingChannel(env, staging)) ?? undefined,
+    channelId: (await schedulingChannel(env, staging, circleId)) ?? undefined,
     dates: parsed.dates,
     now: new Date(),
   });

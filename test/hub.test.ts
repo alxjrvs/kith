@@ -9,6 +9,7 @@ import { canSee } from "../src/hub/visibility.ts";
 import { forgetOrganisers } from "../src/http/hub.ts";
 import { resetCmsCache } from "../src/cms/client.ts";
 import { plain } from "../src/hub/public-campaigns.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The site's API. What matters: anybody can read what is public and nothing
@@ -93,8 +94,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
 
   await person("1001", "Ada");
   await person("1002", "Grace");

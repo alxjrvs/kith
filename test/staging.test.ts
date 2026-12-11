@@ -9,6 +9,7 @@ import { loadProjectionTarget } from "../src/projection/target.ts";
 import { isStagingParent, publishesTo, siteVisibility } from "../src/projection/staging.ts";
 import { createCampaign, updateCampaign } from "../src/campaigns/write.ts";
 import { putGame } from "../src/campaigns/roster-write.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Test games (src/projection/staging.ts). What matters: a test never posts in a
@@ -29,8 +30,8 @@ async function run(sql: string, ...binds: unknown[]) {
 beforeEach(async () => {
   for (const table of ["sessions", "game_days", "campaigns", "games"]) await run(`DELETE FROM ${table}`);
   await run("INSERT OR IGNORE INTO users (discord_id, username, feed_token) VALUES ('jrvs', 'jrvs', 't-jrvs')");
-  await setSetting(env, SETTING_KEYS.schedulingChannelId, PROD);
-  await setSetting(env, SETTING_KEYS.stagingChannelId, STAGING);
+  await setSetting(env, SETTING_KEYS.schedulingChannelId, PROD, FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.stagingChannelId, STAGING, FIRST_CIRCLE_ID);
   await run(
     "INSERT INTO campaigns (id, name, kind, state, visibility, staging) VALUES ('real', 'Real', 'run', 'RUNNING', 'public', 0)",
   );
@@ -72,8 +73,8 @@ describe("where a test posts", () => {
   });
 
   it("sends a test game's days to Staging", async () => {
-    expect(await destinationForDay(env, "real-day")).toBe(PROD);
-    expect(await destinationForDay(env, "test-day")).toBe(STAGING);
+    expect((await destinationForDay(env, "real-day"))?.destination).toBe(PROD);
+    expect((await destinationForDay(env, "test-day"))?.destination).toBe(STAGING);
   });
 
   it("keeps a test campaign's own channel, which is the organiser's to point under Staging", async () => {
@@ -82,7 +83,7 @@ describe("where a test posts", () => {
   });
 
   it("posts nowhere, never the real channel, when Staging is not set", async () => {
-    await clearSetting(env, SETTING_KEYS.stagingChannelId);
+    await clearSetting(env, SETTING_KEYS.stagingChannelId, FIRST_CIRCLE_ID);
     expect(await channelOf(env, (await loadProjectionTarget(env, "test-s1"))!)).toBeUndefined();
     expect(await destinationForDay(env, "test-day")).toBeUndefined();
   });

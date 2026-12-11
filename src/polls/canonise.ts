@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { SETTING_KEYS, getSetting } from "../db/settings.ts";
+import { circleOf } from "../circles/index.ts";
 import { rosterOf } from "../campaigns/roster.ts";
 import { decide } from "./win-rule.ts";
 import { pollView } from "./rows.ts";
@@ -40,13 +41,13 @@ import type { Interaction } from "../discord/types.ts";
  */
 export async function mayCanonise(
   env: Env,
-  poll: { openedBy: string | null },
+  poll: { openedBy: string | null; circleId: string | null },
   interaction: Interaction,
   userId: string,
 ): Promise<boolean> {
   if (poll.openedBy && poll.openedBy === userId) return true;
 
-  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId);
+  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId, circleOf(poll));
   // Fail closed. An unseeded role id means nobody but the opener can canonise —
   // wrong in a way somebody notices immediately, rather than everybody being an
   // organiser, which is wrong in a way nobody notices until it matters.

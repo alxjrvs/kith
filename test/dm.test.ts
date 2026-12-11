@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { tryDm } from "../src/attendance/dm.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Bot DMs cannot be pre-checked. `50007` arrives *after* the attempt, which is
@@ -47,7 +48,7 @@ beforeEach(async () => {
 
   await env.DB.prepare("DELETE FROM users").run();
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.users)
     .values({ discordId: "1001", username: "ada", feedToken: "t" });
@@ -59,7 +60,7 @@ afterEach(() => {
 
 describe("trying a DM", () => {
   it("opens the channel and posts into it", async () => {
-    expect(await tryDm(env, "1001", payload)).toBe("sent");
+    expect(await tryDm(env, "1001", payload, FIRST_CIRCLE_ID)).toBe("sent");
 
     expect(calls.map((call) => call.path)).toEqual([
       "/users/@me/channels",
@@ -70,7 +71,7 @@ describe("trying a DM", () => {
 
   it("remembers that it worked", async () => {
     expect(await dmStateOf()).toBe("unknown");
-    await tryDm(env, "1001", payload);
+    await tryDm(env, "1001", payload, FIRST_CIRCLE_ID);
 
     // Not required, but it turns the next reminder's first attempt from a guess
     // into a known-good one.
@@ -81,7 +82,7 @@ describe("trying a DM", () => {
     messageResponse = () =>
       Response.json({ code: 50007, message: "Cannot send messages to this user" }, { status: 403 });
 
-    expect(await tryDm(env, "1001", payload)).toBe("closed");
+    expect(await tryDm(env, "1001", payload, FIRST_CIRCLE_ID)).toBe("closed");
     expect(await dmStateOf()).toBe("closed");
   });
 
@@ -91,7 +92,7 @@ describe("trying a DM", () => {
       .set({ dmState: "closed" })
       .where(eq(schema.users.discordId, "1001"));
 
-    expect(await tryDm(env, "1001", payload)).toBe("already-closed");
+    expect(await tryDm(env, "1001", payload, FIRST_CIRCLE_ID)).toBe("already-closed");
     // Trying again every reminder would spend a rate-limit slot on a refusal
     // Discord has already given.
     expect(calls).toEqual([]);
@@ -101,14 +102,14 @@ describe("trying a DM", () => {
     messageResponse = () =>
       Response.json({ code: 50013, message: "Missing Permissions" }, { status: 403 });
 
-    await expect(tryDm(env, "1001", payload)).rejects.toThrow();
+    await expect(tryDm(env, "1001", payload, FIRST_CIRCLE_ID)).rejects.toThrow();
     // A permissions problem is not somebody's DM setting, and recording it as
     // one would silently stop ever trying them again.
     expect(await dmStateOf()).toBe("unknown");
   });
 
   it("tries somebody Kith has never stored, rather than assuming", async () => {
-    expect(await tryDm(env, "9999", payload)).toBe("sent");
+    expect(await tryDm(env, "9999", payload, FIRST_CIRCLE_ID)).toBe("sent");
     expect(calls.map((call) => call.path)).toContain("/users/@me/channels");
   });
 });

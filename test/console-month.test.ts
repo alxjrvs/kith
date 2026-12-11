@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { dayIn, monthGrid, monthWindow } from "../src/console/month.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The month grid.
@@ -32,7 +33,7 @@ beforeEach(async () => {
   for (const table of ["attendance", "campaign_members", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.campaigns)
     .values({ id: "umbra", name: "Age of Umbra", kind: "run", state: "RUNNING" });
@@ -85,7 +86,7 @@ describe("which cell a session lands in", () => {
   });
 
   it("keeps a session at 23:30 on the last of the month inside that month", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+    await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
     await session("late", "2026-11-30T23:30:00Z");
 
     const month = await monthGrid(env, 2026, 11, ASOF);
@@ -97,7 +98,7 @@ describe("which cell a session lands in", () => {
   });
 
   it("marks the leading and trailing cells as not this month", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+    await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
     await session("february", "2026-02-24T19:00:00Z");
 
     const month = await monthGrid(env, 2026, 3, ASOF);
@@ -109,7 +110,7 @@ describe("which cell a session lands in", () => {
   });
 
   it("steps calendar days across a DST change rather than 86,400 seconds", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+    await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
     // The clocks go forward in the UK on 29 March 2026. A week containing it is
     // 167 hours, and arithmetic that assumes 168 puts this in Saturday's cell.
     await session("after", "2026-03-29T18:00:00Z");
@@ -123,7 +124,7 @@ describe("which cell a session lands in", () => {
 
 describe("the shape of the grid", () => {
   it("is six rows for a month that would otherwise need five", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+    await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
 
     // November 2026 starts on a Sunday and has 30 days — five rows would hold
     // it. It gets six anyway, because a grid that changes height when somebody
@@ -135,7 +136,7 @@ describe("the shape of the grid", () => {
   });
 
   it("is six rows for a month that needs six", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+    await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
     const month = await monthGrid(env, 2026, 8, ASOF);
 
     expect(month.weeks).toHaveLength(6);
@@ -143,7 +144,7 @@ describe("the shape of the grid", () => {
   });
 
   it("says which zone it was drawn in", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Pacific/Auckland");
+    await setSetting(env, SETTING_KEYS.timezone, "Pacific/Auckland", FIRST_CIRCLE_ID);
     expect((await monthGrid(env, 2026, 11, ASOF)).timeZone).toBe("Pacific/Auckland");
   });
 });

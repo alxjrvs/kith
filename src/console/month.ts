@@ -2,6 +2,7 @@ import type { Env } from "../env.ts";
 import { SETTING_DEFAULTS, SETTING_KEYS, settingOr } from "../db/settings.ts";
 import { instantOf } from "../campaigns/recurrence.ts";
 import { agendaBetween, type AgendaRow } from "./agenda.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /**
  * A month, as a grid.
@@ -90,7 +91,7 @@ export async function monthGrid(
 ): Promise<Month> {
   const zone =
     timeZone ??
-    (await settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS[SETTING_KEYS.timezone]));
+    (await settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS[SETTING_KEYS.timezone], HOME_CIRCLE));
 
   const { from, to, days } = monthWindow(year, month, zone);
   const { rows } = await agendaBetween(env, from, to, asOf);

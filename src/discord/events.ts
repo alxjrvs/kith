@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, isNotNull, sql } from "drizzle-orm";
 import type { Env, OutboxMessage } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { requireGuildId } from "../db/settings.ts";
@@ -7,6 +7,7 @@ import {
   locationOf,
   sessionLink,
   sessionTitle,
+  targetCircle,
   type ProjectionTarget,
 } from "../projection/target.ts";
 import {
@@ -116,7 +117,7 @@ export async function projectDiscordEvent(
   target: ProjectionTarget,
   kind: "discord.event.upsert" | "discord.event.delete",
 ): Promise<void> {
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, targetCircle(target));
   return kind === "discord.event.delete"
     ? unproject(env, target, guildId)
     : upsert(env, target, guildId);
@@ -246,7 +247,11 @@ async function adoptable(env: Env, guildId: string, sessionId: string): Promise<
  * still knows what to take down.
  */
 export async function unprojectOrphanedEvent(env: Env, sessionId: string): Promise<void> {
-  const guildId = await requireGuildId(env);
+  // The session, and with it the name of its circle, is gone. The event is in
+  // one of the connected servers; every other one answers "unknown event",
+  // which is the same as already gone.
+  const guilds = await connectedGuilds(env);
+  if (guilds.length === 0) throw new Error(`no circle has a server to take ${sessionId}'s event down from`);
 
   for (const row of await standing(env, sessionId)) {
     // Messages are not retracted. They are send-only, and a message Kith can no
@@ -255,13 +260,32 @@ export async function unprojectOrphanedEvent(env: Env, sessionId: string): Promi
     if (row.surface !== "discord" || row.kind !== "event" || !row.remoteId) continue;
 
     const remoteId = row.remoteId;
-    try {
-      await throughGovernor(env, guildId, () => deleteScheduledEvent(env, guildId, remoteId));
-    } catch (error) {
-      if (!isUnknownEvent(error)) throw error;
+    // The first server that deletes it was its own. One that answers anything
+    // but "unknown event" (a server the bot has left, or lacks Manage Events
+    // in) is only worth reporting if no server took the event down.
+    let failure: unknown;
+    let deleted = false;
+    for (const guildId of guilds) {
+      try {
+        await throughGovernor(env, guildId, () => deleteScheduledEvent(env, guildId, remoteId));
+        deleted = true;
+        break;
+      } catch (error) {
+        if (!isUnknownEvent(error)) failure ??= error;
+      }
     }
+    if (!deleted && failure !== undefined) throw failure;
     await retract(env, { surface: "discord", kind: "event", targetId: sessionId });
   }
+}
+
+async function connectedGuilds(env: Env): Promise<string[]> {
+  const rows = await db(env)
+    .select({ guildId: schema.circles.guildId })
+    .from(schema.circles)
+    .where(isNotNull(schema.circles.guildId))
+    .all();
+  return rows.map((row) => row.guildId as string);
 }
 
 /** The ledger learns about an event published before there was a ledger. */

@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { SETTING_KEYS, getSetting, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setSetting, getGlobalSetting, setGlobalSetting } from "../src/db/settings.ts";
 import type { Env, OutboxMessage } from "../src/env.ts";
 import { clearTokenCache } from "../src/google/calendar.ts";
 import { googleFingerprint, loadProjectionTarget } from "../src/projection/target.ts";
@@ -10,6 +10,7 @@ import { applyDeletion } from "../src/google/inbound.ts";
 import { act, classifyAll, reconcile } from "../src/google/sync.ts";
 import { handleScheduled } from "../src/cron/scheduled.ts";
 import type { CalendarEvent } from "../src/google/sync.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * D1 wins, and the nightly sweep.
@@ -160,7 +161,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await seed();
 });
 
@@ -198,7 +199,7 @@ describe("an event a human deleted", () => {
 
 describe("the nightly sweep", () => {
   it("lists the whole calendar rather than what a cursor says changed", async () => {
-    await setSetting(syncEnv(), SETTING_KEYS.googleSyncToken, "cursor-held");
+    await setGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken, "cursor-held");
     reply({ items: [event()], nextSyncToken: "cursor-next" });
 
     await reconcile(syncEnv());
@@ -261,7 +262,7 @@ describe("the nightly sweep", () => {
 
     await reconcile(syncEnv());
 
-    expect(await getSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-fresh");
+    expect(await getGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-fresh");
   });
 });
 

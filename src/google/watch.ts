@@ -1,5 +1,5 @@
 import type { Env } from "../env.ts";
-import { SETTING_KEYS, getSetting, setSetting } from "../db/settings.ts";
+import { SETTING_KEYS, getGlobalSetting, setGlobalSetting } from "../db/settings.ts";
 import { GoogleError, accessToken, watchCalendarId } from "./calendar.ts";
 
 /**
@@ -51,7 +51,7 @@ export interface Watch {
 }
 
 export function storedWatch(env: Env): Promise<Watch | undefined> {
-  return getSetting<Watch>(env, SETTING_KEYS.googleWatch);
+  return getGlobalSetting<Watch>(env, SETTING_KEYS.googleWatch);
 }
 
 /**
@@ -94,7 +94,7 @@ export async function startWatch(env: Env): Promise<Watch> {
   };
 
   // Recorded first. Everything after this point is tidying.
-  await setSetting(env, SETTING_KEYS.googleWatch, watch);
+  await setGlobalSetting(env, SETTING_KEYS.googleWatch, watch);
 
   if (previous) await stopWatch(env, previous);
   return watch;

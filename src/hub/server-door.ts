@@ -22,6 +22,7 @@ import { adminUser } from "../discord/admin-dm.ts";
 import { claim, record, recordFailure, release } from "../projection/publications.ts";
 import { leaveForming } from "../campaigns/forming-signup.ts";
 import { schedulingChannel } from "../projection/staging.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 import { rearm, rearmStatement, type ArmedJob } from "../jobs/arm.ts";
 import type { MessagePayload } from "../attendance/render.ts";
 import { personFrom, type Person } from "./people.ts";
@@ -50,6 +51,12 @@ import { track } from "../obs/funnel.ts";
  */
 export type Standing = "member" | "pending" | "approved" | "declined";
 
+/**
+ * Whose server the door opens on. A request (`server_requests`) is one per
+ * person and names no circle yet, so it is `HOME_CIRCLE`'s.
+ */
+const DOOR_CIRCLE = HOME_CIRCLE;
+
 export const ASK_JOB = "server-request.ask";
 /** How long an invite works for. A new one is made on the site if it runs out. */
 export const INVITE_SECONDS = 7 * 86_400;
@@ -62,7 +69,7 @@ export function requestOf(env: Env, userId: string): Promise<Request | undefined
 
 /** Asked as the bot. Throws when Discord can't answer, which is not a "no". */
 export async function inServer(env: Env, userId: string): Promise<boolean> {
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, DOOR_CIRCLE);
   try {
     await throughGovernor(env, guildId, () => getGuildMember(env, guildId, userId));
     return true;
@@ -281,7 +288,7 @@ export async function turnAway(env: Env, userId: string, deciderId: string): Pro
   if (request.inviteCode && (request.inviteExpiresAt ?? 0) > Math.floor(Date.now() / 1000)) {
     const code = request.inviteCode;
     try {
-      await throughGovernor(env, await requireGuildId(env), () => revokeInvite(env, code));
+      await throughGovernor(env, await requireGuildId(env, DOOR_CIRCLE), () => revokeInvite(env, code));
       console.log(JSON.stringify({ funnel: "door.invite-revoked", userId }));
     } catch (error) {
       await track(env, "door.invite-revoke-failed", {
@@ -342,9 +349,9 @@ async function giveBackPlaces(env: Env, userId: string): Promise<string[]> {
 
 async function mintInvite(env: Env): Promise<{ code: string; expiresAt: number } | { reason: string }> {
   const channelId =
-    (await getSetting<string>(env, SETTING_KEYS.inviteChannelId)) ?? (await schedulingChannel(env, false));
+    (await getSetting<string>(env, SETTING_KEYS.inviteChannelId, DOOR_CIRCLE)) ?? (await schedulingChannel(env, false, DOOR_CIRCLE));
   if (!channelId) return { reason: "Kith has no channel to make an invite on. Set the invite channel in Settings." };
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, DOOR_CIRCLE);
   try {
     const invite = await throughGovernor(env, guildId, () => createInvite(env, channelId, INVITE_SECONDS));
     const expiresAt = invite.expires_at
@@ -599,7 +606,7 @@ export async function decidersFor(env: Env, userId: string): Promise<string[]> {
   // Kith's admin, when Settings names one, hears about everybody waiting,
   // whoever runs what they signed up for (Jrvs, 2026-12-09: "kith.town needs
   // to alert me if someone is waiting, via DM").
-  const admin = await adminUser(env);
+  const admin = await adminUser(env, DOOR_CIRCLE);
   if (admin) ids.add(admin);
   ids.delete(userId);
   return [...ids];
@@ -661,7 +668,7 @@ export async function postAsk(env: Env, userId: string): Promise<void> {
   if ((await signupsOf(env, userId)).length === 0) return;
   const payload = await askPayload(env, userId);
   if (!payload) return;
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, DOOR_CIRCLE);
 
   // The GM, by DM, first. The approvals channel only when no GM can be reached.
   const dmId = await askByDm(env, guildId, userId, payload);
@@ -674,8 +681,8 @@ export async function postAsk(env: Env, userId: string): Promise<void> {
   }
 
   const channelId =
-    (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId)) ??
-    (await getSetting<string>(env, SETTING_KEYS.stagingChannelId));
+    (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId, DOOR_CIRCLE)) ??
+    (await getSetting<string>(env, SETTING_KEYS.stagingChannelId, DOOR_CIRCLE));
   if (!channelId) throw new Error("no approvals channel or Staging channel is set");
   const ref = { surface: "discord", kind: "message", targetId: `server-request:${userId}`, label: "ask" } as const;
   const { mine } = await claim(env, ref, channelId);

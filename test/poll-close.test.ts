@@ -10,6 +10,7 @@ import { InteractionResponseType, InteractionType } from "../src/discord/types.t
 import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { armPollClose } from "../src/polls/schedule.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * A notice, and a post that stops answering. The second half is the interesting
@@ -100,7 +101,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.users)
     .values({ discordId: "opener", username: "opener", feedToken: "t-opener" });

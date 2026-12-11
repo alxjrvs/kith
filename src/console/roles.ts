@@ -2,6 +2,7 @@ import type { Env } from "../env.ts";
 import { SETTING_KEYS, getSetting, requireGuildId } from "../db/settings.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { getGuildMember, isUnknownMember } from "../discord/rest.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /**
  * What somebody is allowed to do, read from Discord with the **bot** token.
@@ -24,7 +25,7 @@ export class NotConfigured extends Error {
 }
 
 export async function isOrganiser(env: Env, userId: string): Promise<boolean> {
-  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId);
+  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId, HOME_CIRCLE);
   if (!roleId) {
     // Fail closed, and say which way. An unseeded role id means nobody is an
     // organiser — wrong in a way somebody notices immediately, as opposed to
@@ -34,7 +35,7 @@ export async function isOrganiser(env: Env, userId: string): Promise<boolean> {
     throw new NotConfigured(SETTING_KEYS.organiserRoleId);
   }
 
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, HOME_CIRCLE);
 
   try {
     const member = await throughGovernor(env, guildId, () =>

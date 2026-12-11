@@ -1,7 +1,7 @@
 import type { Env } from "../env.ts";
 import { asDiscordFailure } from "../discord/rest.ts";
 import { claim, record, recordFailure, release } from "../projection/publications.ts";
-import type { ProjectionTarget } from "../projection/target.ts";
+import { targetCircle, type ProjectionTarget } from "../projection/target.ts";
 import type { MessagePayload } from "./render.ts";
 import { destinationFor, postToSession } from "./thread.ts";
 import { requireGuildId } from "../db/settings.ts";
@@ -53,7 +53,7 @@ export async function postNoticeOnce(
   // No destination at all: nothing can be posted, and taking a claim to say so
   // would block the attempt that comes after somebody makes the thread.
   if (!destination) return undefined;
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, targetCircle(target));
 
   const { mine, publication } = await claim(env, ref);
   // Somebody already posted it, or tried to. Either way this is not the caller

@@ -62,16 +62,17 @@ export async function isStagingParent(
 }
 
 /**
- * The scheduling channel, or its Staging copy for a test.
+ * A circle's scheduling channel, or its Staging copy for a test.
  *
  * Every read of the scheduling channel goes through here. Undefined for a test
  * with no Staging channel set, which every caller already treats as "nowhere
  * to post".
  */
-export async function schedulingChannel(env: Env, staging: boolean): Promise<string | undefined> {
+export async function schedulingChannel(env: Env, staging: boolean, circleId: string): Promise<string | undefined> {
   return getSetting<string>(
     env,
     staging ? SETTING_KEYS.stagingChannelId : SETTING_KEYS.schedulingChannelId,
+    circleId,
   );
 }
 

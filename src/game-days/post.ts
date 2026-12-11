@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { circleOf } from "../circles/index.ts";
 import {
   SETTING_DEFAULTS,
   SETTING_KEYS,
@@ -57,10 +58,11 @@ export async function postSignupPost(env: Env, gameDayId: string): Promise<strin
   if (day.day.state !== "SEATING") return undefined;
 
   const channelId =
-    day.day.discordChannelId ?? (await schedulingChannel(env, isStaging({ campaign: null, game: day.game })));
+    day.day.discordChannelId ??
+    (await schedulingChannel(env, isStaging({ campaign: null, game: day.game }), circleOf(day.day)));
   if (!channelId) {
     throw new Error(
-      `no channel to post game day ${gameDayId} in — the day has none and neither does settings`,
+      `no channel to post game day ${gameDayId} in — the day has none and neither does its circle`,
     );
   }
 
@@ -73,7 +75,7 @@ export async function postSignupPost(env: Env, gameDayId: string): Promise<strin
     capacity: await capacityOf(env, gameDayId),
     asOf: new Date(),
   });
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleOf(day.day));
 
   const { mine, publication } = await claim(env, ref, channelId);
 
@@ -135,11 +137,12 @@ export async function startDayThread(env: Env, gameDayId: string): Promise<strin
     return undefined;
   }
 
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleOf(day.day));
   const timeZone = await settingOr<string>(
     env,
     SETTING_KEYS.timezone,
     SETTING_DEFAULTS[SETTING_KEYS.timezone],
+    circleOf(day.day),
   );
 
   let threadId: string;

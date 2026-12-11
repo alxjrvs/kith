@@ -10,6 +10,7 @@ import { InteractionResponseType, InteractionType } from "../src/discord/types.t
 import { drainJobs } from "../src/jobs/drain.ts";
 import { armAssume } from "../src/attendance/assume.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The register is what flake memory reads, so a register anybody can edit is a
@@ -94,7 +95,7 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "campaign_members", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }

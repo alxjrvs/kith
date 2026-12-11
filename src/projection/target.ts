@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { FIRST_CIRCLE_ID } from "../circles/index.ts";
 import { fingerprint } from "./fingerprint.ts";
 
 /**
@@ -197,4 +198,12 @@ export function isProjectable({ campaign, gameDay }: ProjectionTarget): boolean 
   if (campaign) return campaign.state === "RUNNING";
   if (gameDay) return DAY_PUBLISHES_SET.has(gameDay.state);
   return false;
+}
+
+/**
+ * The circle a session belongs to: its campaign's, or its game day's. Its
+ * channels, clock and server are that circle's settings.
+ */
+export function targetCircle(target: ProjectionTarget): string {
+  return target.campaign?.circleId ?? target.gameDay?.circleId ?? FIRST_CIRCLE_ID;
 }

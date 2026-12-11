@@ -118,15 +118,16 @@ export const CIRCLE_KEYS: ReadonlySet<string> = new Set(
   Object.values(SETTING_KEYS).filter((key) => !GLOBAL_KEYS.has(key) && key !== SETTING_KEYS.guildId),
 );
 
+/** A Kith-wide key: the Kith calendar's push channel and sync cursor. */
+export type GlobalSettingKey = typeof SETTING_KEYS.googleWatch | typeof SETTING_KEYS.googleSyncToken;
+
 /**
- * Read a setting. A circle's key is read from that circle, the first one
- * unless a caller names another; until p9/4 every caller reads the first.
+ * Read one circle's setting. Every caller names the circle of the row it is
+ * working on (`circleOf`), so a second circle's game never reads the first's
+ * channels or clock. The Kith calendar's keys are `getGlobalSetting`'s.
  */
-export async function getSetting<T>(
-  env: Env,
-  key: SettingKey,
-  circleId: string = FIRST_CIRCLE_ID,
-): Promise<T | undefined> {
+export async function getSetting<T>(env: Env, key: SettingKey, circleId: string): Promise<T | undefined> {
+  if (GLOBAL_KEYS.has(key)) throw new Error(`${key} is Kith-wide: read it with getGlobalSetting`);
   const d = db(env);
   if (key === SETTING_KEYS.guildId) {
     const row = await d.select({ guildId: schema.circles.guildId }).from(schema.circles).where(eq(schema.circles.id, circleId)).get();
@@ -147,7 +148,14 @@ export async function getSetting<T>(
     const newer = legacy && (!row || legacy.updatedAt > row.updatedAt) ? legacy : row;
     return newer?.value as T | undefined;
   }
-  const row = await d.select().from(schema.settings).where(eq(schema.settings.key, key)).get();
+  // A key that is neither (a smoke tally, an unknown key) still lives in
+  // `settings`, as it did before circles.
+  return getGlobalSetting<T>(env, key as GlobalSettingKey);
+}
+
+/** Read one of the Kith calendar's keys, which belong to no circle. */
+export async function getGlobalSetting<T>(env: Env, key: GlobalSettingKey): Promise<T | undefined> {
+  const row = await db(env).select().from(schema.settings).where(eq(schema.settings.key, key)).get();
   return row?.value as T | undefined;
 }
 
@@ -163,8 +171,9 @@ export function settingWrites(
   env: Env,
   key: SettingKey,
   value: unknown,
-  circleId: string = FIRST_CIRCLE_ID,
+  circleId: string,
 ): [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]] {
+  if (GLOBAL_KEYS.has(key)) throw new Error(`${key} is Kith-wide: write it with setGlobalSetting`);
   const d = db(env);
   const cleared = value === null || value === undefined;
   if (key === SETTING_KEYS.guildId) {
@@ -191,8 +200,13 @@ export function settingWrites(
     // before its setting row needs it.
     return [circleColumn(env, circleId, { ownerUserId: cleared ? null : String(value) }), write, ...legacy];
   }
+  return globalWrite(env, key as GlobalSettingKey, cleared ? null : value);
+}
+
+function globalWrite(env: Env, key: GlobalSettingKey, value: unknown): [BatchItem<"sqlite">] {
+  const d = db(env);
   return [
-    cleared
+    value === null || value === undefined
       ? d.delete(schema.settings).where(eq(schema.settings.key, key))
       : d
           .insert(schema.settings)
@@ -223,13 +237,16 @@ function circleColumn(env: Env, circleId: string, column: { guildId?: string | n
     .onConflictDoUpdate({ target: schema.circles.id, set: { ...column, updatedAt: sql`(unixepoch())` } });
 }
 
-export async function setSetting(
-  env: Env,
-  key: SettingKey,
-  value: unknown,
-  circleId: string = FIRST_CIRCLE_ID,
-): Promise<void> {
+export async function setSetting(env: Env, key: SettingKey, value: unknown, circleId: string): Promise<void> {
   await db(env).batch(settingWrites(env, key, value, circleId));
+}
+
+export async function setGlobalSetting(env: Env, key: GlobalSettingKey, value: unknown): Promise<void> {
+  await db(env).batch(globalWrite(env, key, value));
+}
+
+export async function clearGlobalSetting(env: Env, key: GlobalSettingKey): Promise<void> {
+  await db(env).batch(globalWrite(env, key, null));
 }
 
 /**
@@ -238,14 +255,14 @@ export async function setSetting(
  * `value` is NOT NULL, so "no value" is an absent row rather than a null in
  * one — and absent is what every reader already treats as "not set".
  */
-export async function clearSetting(env: Env, key: SettingKey, circleId: string = FIRST_CIRCLE_ID): Promise<void> {
+export async function clearSetting(env: Env, key: SettingKey, circleId: string): Promise<void> {
   await db(env).batch(settingWrites(env, key, null, circleId));
 }
 
-/** Reads the guild id, or says plainly that cutover has not seeded it yet. */
-export async function requireGuildId(env: Env, circleId: string = FIRST_CIRCLE_ID): Promise<string> {
+/** Reads a circle's server, or says plainly that it has not been connected yet. */
+export async function requireGuildId(env: Env, circleId: string): Promise<string> {
   const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, circleId);
-  if (!guildId) throw new Error(`setting ${SETTING_KEYS.guildId} is not seeded — run the cutover`);
+  if (!guildId) throw new Error(`circle ${circleId}: setting ${SETTING_KEYS.guildId} is not seeded — run the cutover`);
   return guildId;
 }
 
@@ -254,7 +271,7 @@ export async function settingOr<T>(
   env: Env,
   key: SettingKey,
   fallback: T,
-  circleId: string = FIRST_CIRCLE_ID,
+  circleId: string,
 ): Promise<T> {
   return (await getSetting<T>(env, key, circleId)) ?? fallback;
 }

@@ -1,7 +1,7 @@
-import { and, asc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { getSetting, SETTING_KEYS } from "../db/settings.ts";
+import { FIRST_CIRCLE_ID } from "../circles/index.ts";
 import { DISCORD_EVENT_HORIZON } from "../campaigns/event-cap.ts";
 import { DAY_PUBLISHES } from "../projection/target.ts";
 import { enqueueProjection, enqueueUnprojection } from "../projection/outbox.ts";
@@ -9,8 +9,10 @@ import { throughGovernor } from "./governor.ts";
 import { deleteScheduledEvent, isUnknownEvent, listScheduledEvents } from "./rest.ts";
 
 /**
- * The hourly Discord reconcile: what the server's event list should hold,
- * worked out from D1 alone, and compared with what it does hold.
+ * The hourly Discord reconcile: what each circle's server's event list should
+ * hold, worked out from D1 alone, and compared with what it does hold. A circle
+ * with no server is skipped; each server is asked only about its own circle's
+ * sessions.
  *
  * The edit-time paths (a poll moving a session, a cancel, a game day locking)
  * still ask for projections as they happen. This is what makes the result not
@@ -43,23 +45,60 @@ const MARKER = /\[orrey:session:([^\]]+)\]/;
 
 export async function reconcileDiscordEvents(env: Env, now: Date): Promise<ReconcileResult> {
   const result: ReconcileResult = { upserts: [], deletes: [], strays: [] };
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
-  if (!guildId) return result;
+  const connected = await db(env)
+    .select({ id: schema.circles.id, guildId: schema.circles.guildId })
+    .from(schema.circles)
+    .where(isNotNull(schema.circles.guildId))
+    .all();
+  // One server Discord won't answer for must not stop the others' hour. The
+  // first failure is still thrown at the end, so the run is not reported clean.
+  let failure: unknown;
+  for (const circle of connected) {
+    try {
+      await reconcileCircle(env, circle.id, circle.guildId as string, Math.floor(now.getTime() / 1000), result);
+    } catch (error) {
+      console.error("reconciling", circle.id, error);
+      failure ??= error;
+    }
+  }
+  if (failure !== undefined) throw failure;
+  return result;
+}
 
+/**
+ * A session's circle: its campaign's or its day's, and the first circle's for
+ * a row that names none yet (see `circleOf`).
+ */
+const sessionCircle = sql`coalesce(${schema.campaigns.circleId}, ${schema.gameDays.circleId}, ${FIRST_CIRCLE_ID})`;
+
+async function reconcileCircle(
+  env: Env,
+  circleId: string,
+  guildId: string,
+  nowSeconds: number,
+  result: ReconcileResult,
+): Promise<void> {
   const d = db(env);
-  const nowSeconds = Math.floor(now.getTime() / 1000);
-  const wanted = await wantedSessions(env, nowSeconds);
+  const wanted = await wantedSessions(env, nowSeconds, circleId);
 
   // One read of the guild. If Discord cannot be asked, nothing is decided from
   // a guess: the next hour asks again.
   const events = await throughGovernor(env, guildId, () => listScheduledEvents(env, guildId));
   const live = new Map(events.filter((e) => LIVE.has(e.status)).map((e) => [e.id, e]));
 
-  // Upcoming sessions that hold an event id, wanted or not.
+  // This circle's upcoming sessions that hold an event id, wanted or not.
   const holding = await d
     .select({ id: schema.sessions.id, discordEventId: schema.sessions.discordEventId })
     .from(schema.sessions)
-    .where(and(gte(schema.sessions.startsAt, nowSeconds), isNotNull(schema.sessions.discordEventId)))
+    .leftJoin(schema.campaigns, eq(schema.sessions.campaignId, schema.campaigns.id))
+    .leftJoin(schema.gameDays, eq(schema.sessions.gameDayId, schema.gameDays.id))
+    .where(
+      and(
+        gte(schema.sessions.startsAt, nowSeconds),
+        isNotNull(schema.sessions.discordEventId),
+        eq(sessionCircle, circleId),
+      ),
+    )
     .all();
   const held = new Map(holding.map((row) => [row.id, row.discordEventId as string]));
 
@@ -112,18 +151,21 @@ export async function reconcileDiscordEvents(env: Env, now: Date): Promise<Recon
     }
     result.strays.push(event.id);
   }
-
-  return result;
 }
 
-async function wantedSessions(env: Env, nowSeconds: number): Promise<Set<string>> {
+async function wantedSessions(env: Env, nowSeconds: number, circleId: string): Promise<Set<string>> {
   const d = db(env);
   const wanted = new Set<string>();
 
   const running = await d
     .select({ id: schema.campaigns.id })
     .from(schema.campaigns)
-    .where(eq(schema.campaigns.state, "RUNNING"))
+    .where(
+      and(
+        eq(schema.campaigns.state, "RUNNING"),
+        eq(sql`coalesce(${schema.campaigns.circleId}, ${FIRST_CIRCLE_ID})`, circleId),
+      ),
+    )
     .all();
   for (const { id } of running) {
     const next = await d
@@ -151,6 +193,7 @@ async function wantedSessions(env: Env, nowSeconds: number): Promise<Set<string>
         gte(schema.sessions.startsAt, nowSeconds),
         ne(schema.sessions.state, "CANCELLED"),
         inArray(schema.gameDays.state, [...DAY_PUBLISHES]),
+        eq(sql`coalesce(${schema.gameDays.circleId}, ${FIRST_CIRCLE_ID})`, circleId),
       ),
     )
     .all();

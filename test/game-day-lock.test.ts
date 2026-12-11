@@ -11,6 +11,7 @@ import { createApp } from "../src/http/app.ts";
 import { LOCK_JOB, armLock, lockIfSeating, transition } from "../src/game-days/lifecycle.ts";
 import { claimSeat, signupsForDay } from "../src/game-days/signups.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The lead-time lock, armed and handled together.
@@ -96,7 +97,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", minPlayers: 3, maxPlayers: 4 });
@@ -122,7 +123,7 @@ describe("arming it", () => {
   });
 
   it("takes the lead time from settings", async () => {
-    await setSetting(env, SETTING_KEYS.gameDayLockLeadHours, 6);
+    await setSetting(env, SETTING_KEYS.gameDayLockLeadHours, 6, FIRST_CIRCLE_ID);
     await day({ state: "PROPOSED" });
     await transition(env, DAY_ID, "SEATING", "organiser");
 
@@ -131,10 +132,10 @@ describe("arming it", () => {
 
   it("moves with the day rather than making a second one", async () => {
     await day();
-    await armLock(env, DAY_ID, START);
+    await armLock(env, DAY_ID, START, FIRST_CIRCLE_ID);
     const moved = START + 7 * 86_400;
 
-    await armLock(env, DAY_ID, moved);
+    await armLock(env, DAY_ID, moved, FIRST_CIRCLE_ID);
 
     // A lock still pointing at the old date would settle the table two days
     // before the wrong evening.
@@ -146,13 +147,13 @@ describe("arming it", () => {
 
   it("un-fails one that failed before the day moved", async () => {
     await day();
-    await armLock(env, DAY_ID, START);
+    await armLock(env, DAY_ID, START, FIRST_CIRCLE_ID);
     await db(env)
       .update(schema.jobs)
       .set({ state: "failed", attempts: 3, lastError: "something" })
       .where(eq(schema.jobs.id, `${LOCK_JOB}:${DAY_ID}`));
 
-    await armLock(env, DAY_ID, START + 86_400);
+    await armLock(env, DAY_ID, START + 86_400, FIRST_CIRCLE_ID);
 
     expect(await lockJob()).toMatchObject({ state: "pending", attempts: 0, lastError: null });
   });
@@ -192,7 +193,7 @@ describe("what the job does", () => {
 
   it("runs when its time comes, and acks", async () => {
     await day();
-    await armLock(env, DAY_ID, Math.floor(Date.now() / 1000) + 10 * 86_400);
+    await armLock(env, DAY_ID, Math.floor(Date.now() / 1000) + 10 * 86_400, FIRST_CIRCLE_ID);
     await mature();
 
     await drainJobs(env);
@@ -203,7 +204,7 @@ describe("what the job does", () => {
 
   it("acks rather than failing on an ordinary already-locked day", async () => {
     await day({ state: "LOCKED" });
-    await armLock(env, DAY_ID, Math.floor(Date.now() / 1000) + 10 * 86_400);
+    await armLock(env, DAY_ID, Math.floor(Date.now() / 1000) + 10 * 86_400, FIRST_CIRCLE_ID);
     await mature();
 
     await drainJobs(env);
@@ -219,7 +220,7 @@ describe("what the job does", () => {
 
     // A day tomorrow, against a two-day default. Arming at starts_at - 48h
     // would be a lock due before the signup post it was armed beside.
-    await armLock(env, DAY_ID, startsAt);
+    await armLock(env, DAY_ID, startsAt, FIRST_CIRCLE_ID);
     await drainJobs(env);
 
     expect(await dayRow()).toMatchObject({ state: "SEATING" });
@@ -230,7 +231,7 @@ describe("what the job does", () => {
     await day();
     const startsAt = Math.floor(Date.now() / 1000) + 10 * 86_400;
 
-    await armLock(env, DAY_ID, startsAt);
+    await armLock(env, DAY_ID, startsAt, FIRST_CIRCLE_ID);
 
     expect((await lockJob())?.runAt).toBe(startsAt - 48 * 3600);
   });
@@ -245,7 +246,7 @@ describe("what the job does", () => {
 
     try {
       await day();
-      await armLock(env, DAY_ID, Math.floor(Date.now() / 1000) + 48 * 3600 - 60);
+      await armLock(env, DAY_ID, Math.floor(Date.now() / 1000) + 48 * 3600 - 60, FIRST_CIRCLE_ID);
       await drainJobs(env);
 
       // The signup post's buttons outlive the lock, because a post is never

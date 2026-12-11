@@ -1,6 +1,7 @@
 import type { Env } from "../env.ts";
 import { adminUser, dmOnce } from "../discord/admin-dm.ts";
 import { SETTING_KEYS, getSetting, requireGuildId } from "../db/settings.ts";
+import { FIRST_CIRCLE_ID, circleOfCampaign } from "../circles/index.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { postMessage } from "../discord/rest.ts";
 import { claim, record, release } from "../projection/publications.ts";
@@ -30,7 +31,6 @@ export async function roleOutcome(env: Env, userId: string, campaignId: string, 
   if (!words) return;
   await track(env, "role.failed", { userId, target: campaignTarget(campaignId), detail: outcome });
   const day = new Date().toISOString().slice(0, 10);
-  const targetId = outcome === "no-permission" ? "alert:role:server" : `alert:role:${campaignId}`;
   const label = `${outcome}:${day}`;
   const payload = {
     content:
@@ -41,19 +41,26 @@ export async function roleOutcome(env: Env, userId: string, campaignId: string, 
     allowed_mentions: { parse: [], roles: [] },
   };
   try {
-    const admin = await adminUser(env);
-    const sent = admin ? await dmOnce(env, { to: admin, targetId, label, payload }) : { outcome: "closed" as const };
+    const circleId = await circleOfCampaign(env, campaignId);
+    // A missing permission is the server's, so it is said once a day per circle.
+    // The first circle keeps the key it had before there were others.
+    const server = circleId === FIRST_CIRCLE_ID ? "alert:role:server" : `alert:role:server:${circleId}`;
+    const targetId = outcome === "no-permission" ? server : `alert:role:${campaignId}`;
+    const admin = await adminUser(env, circleId);
+    const sent = admin
+      ? await dmOnce(env, { to: admin, targetId, label, payload, circleId })
+      : { outcome: "closed" as const };
     if (sent.outcome !== "closed") return;
     // Nobody to DM, or their DMs are closed: the approvals channel, once.
     const channelId =
-      (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId)) ??
-      (await getSetting<string>(env, SETTING_KEYS.stagingChannelId));
+      (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId, circleId)) ??
+      (await getSetting<string>(env, SETTING_KEYS.stagingChannelId, circleId));
     if (!channelId) return;
     const ref = { surface: "discord", kind: "message", targetId, label: `${label}:channel` } as const;
     const { mine } = await claim(env, ref, channelId);
     if (!mine) return;
     try {
-      const guildId = await requireGuildId(env);
+      const guildId = await requireGuildId(env, circleId);
       const id = (await throughGovernor(env, guildId, () => postMessage(env, channelId, payload))).id;
       await record(env, ref, id);
     } catch (error) {

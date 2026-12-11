@@ -11,6 +11,7 @@ import { loadProjectionTarget } from "../src/projection/target.ts";
 import { renderSignupPost, jeopardyNotice } from "../src/attendance/render.ts";
 import { suggestButton } from "../src/polls/buttons.ts";
 import { quorumOf } from "../src/attendance/quorum.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The same modal, from the post it concerns. One mint, two places — and adding a
@@ -84,7 +85,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }

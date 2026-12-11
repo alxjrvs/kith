@@ -12,6 +12,7 @@ import {
 } from "../game-days/signups.ts";
 import { sessionIdFor, type GameDayState } from "../game-days/lifecycle.ts";
 import type { RosterEntry } from "./session-detail.ts";
+import { circleOf } from "../circles/index.ts";
 
 /**
  * One game day, as the console shows it — the campaign page's shape applied to
@@ -98,7 +99,7 @@ export async function gameDayPage(env: Env, gameDayId: string): Promise<GameDayP
   if (!row) return undefined;
 
   const { day, game } = row;
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
+  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, circleOf(day));
 
   // Two reads, from two tables, keyed on two different ids. That is the point.
   const signups = await signupsForDay(env, gameDayId);

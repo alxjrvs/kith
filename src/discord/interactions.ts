@@ -21,7 +21,8 @@ import {
 import { isGm } from "../campaigns/roster.ts";
 import { cancelPlayed, takesIntent } from "../sessions/lifecycle.ts";
 import { adminUser, runnerOf } from "./admin-dm.ts";
-import { loadProjectionTarget, sessionTitle } from "../projection/target.ts";
+import { loadProjectionTarget, sessionTitle, targetCircle } from "../projection/target.ts";
+import { HOME_CIRCLE, circleOfGuild, circleOfSession } from "../circles/index.ts";
 import { loginLink } from "../console/link.ts";
 import { issueLoginToken } from "../console/cookies.ts";
 import { mayRecap, writeRecap } from "../logs/recap.ts";
@@ -306,7 +307,7 @@ async function openDatePoll(
       .find((input) => input.custom_id === DATES_INPUT)?.value ?? "";
 
   const timeZone =
-    (await getSetting<string>(env, SETTING_KEYS.timezone)) ?? "Europe/London";
+    (await getSetting<string>(env, SETTING_KEYS.timezone, targetCircle(target))) ?? "Europe/London";
   const parsed = parseDates({
     text,
     timeZone,
@@ -333,7 +334,7 @@ async function openDatePoll(
     ...(target.session.campaignId ? { campaignId: target.session.campaignId } : {}),
     channelId:
       target.campaign?.discordChannelId ??
-      (await schedulingChannel(env, isStaging(target))) ??
+      (await schedulingChannel(env, isStaging(target), targetCircle(target))) ??
       undefined,
     dates: parsed.dates,
     now: new Date(),
@@ -393,8 +394,17 @@ async function handleAutocomplete(interaction: Interaction, env: Env): Promise<J
 /** The sentinel the synthetic choice carries. Not a session id, and never one. */
 export const FIND_A_DAY = "new-day";
 
-async function hasOrganiserRole(env: Env, interaction: Interaction): Promise<boolean> {
-  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId);
+/**
+ * Whether the member holds the organiser role of `circleId`, the circle of the
+ * row they are acting on. With no row (a new day from `/reschedule`), the
+ * circle whose server the command came from; a server Kith has no circle for
+ * has no organisers.
+ */
+async function hasOrganiserRole(env: Env, interaction: Interaction, circleId?: string): Promise<boolean> {
+  const circle =
+    circleId ?? (interaction.guild_id ? (await circleOfGuild(env, interaction.guild_id))?.id : undefined);
+  if (!circle) return false;
+  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId, circle);
   // Fail closed: an unseeded role id means nobody, which somebody notices.
   if (!roleId) return false;
   return interaction.member?.roles?.includes(roleId) ?? false;
@@ -526,7 +536,7 @@ async function handleNoGame(interaction: Interaction, env: Env, sessionId: strin
   if (!target) return retiredPost();
 
   const runner = await runnerOf(env, { campaignId: target.session.campaignId, gameDayId: target.session.gameDayId });
-  const allowed = actor.id === runner || actor.id === (await adminUser(env));
+  const allowed = actor.id === runner || actor.id === (await adminUser(env, targetCircle(target)));
   if (!allowed) return ephemeral("Only whoever ran the session can say it didn't happen.");
 
   await rememberUser(env, actor);
@@ -587,7 +597,7 @@ async function handleDoor(
   // An organiser in the server, or (in a DM, where Discord sends no roles) the
   // GM or host the ask was sent to.
   const allowed =
-    (await hasOrganiserRole(env, interaction)) || (await decidersFor(env, userId)).includes(actor.id);
+    (await hasOrganiserRole(env, interaction, HOME_CIRCLE)) || (await decidersFor(env, userId)).includes(actor.id);
   if (!allowed) return ephemeral("Only an organiser or the game's GM can answer this.");
 
   // Answered already, maybe by another GM whose DM had the same buttons. The
@@ -1190,7 +1200,7 @@ async function refuseUnlessHost(
       // member the bot token resolved, still closed to a player, and still
       // failing closed when the role id is unseeded. The host column stays the
       // narrower check for when a writer lands.
-      return (await hasOrganiserRole(env, interaction))
+      return (await hasOrganiserRole(env, interaction, await circleOfSession(env, sessionId)))
         ? undefined
         : ephemeral("Only an organiser can record what was played.");
     default:

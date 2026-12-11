@@ -9,6 +9,7 @@ import { decodeCustomId, encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { MAX_CHOICES } from "../src/commands/whos-in.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Autocomplete a session, open a poll. The refusal that matters is the second
@@ -104,8 +105,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
   await campaign("umbra", "Age of Umbra");
   await member("umbra", "ada");
 });

@@ -3,7 +3,7 @@ import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setGlobalSetting } from "../src/db/settings.ts";
 import { createApp } from "../src/http/app.ts";
 import { SYNC_JOB } from "../src/google/sync.ts";
 import type { Watch } from "../src/google/watch.ts";
@@ -52,7 +52,7 @@ function jobs() {
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM jobs").run();
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.googleWatch, WATCH);
+  await setGlobalSetting(env, SETTING_KEYS.googleWatch, WATCH);
 });
 
 describe("what it refuses", () => {

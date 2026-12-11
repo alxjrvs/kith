@@ -11,6 +11,7 @@ import { correctionPost } from "../src/attendance/render.ts";
 import { normaliseTablesPlayed, tablesPlayedFor } from "../src/attendance/tables.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The optional field on the correction post.
@@ -460,7 +461,7 @@ describe("who may", () => {
     await day({ hostUserId: null });
     await session();
     await came("p0");
-    await setSetting(env, SETTING_KEYS.organiserRoleId, "role-org");
+    await setSetting(env, SETTING_KEYS.organiserRoleId, "role-org", FIRST_CIRCLE_ID);
 
     // Nothing writes `host_user_id` yet, so a day with no host is every day.
     // Refusing here would refuse the feature, and the console page the old
@@ -474,7 +475,7 @@ describe("who may", () => {
     await day({ hostUserId: null });
     await session();
     await came("p0");
-    await setSetting(env, SETTING_KEYS.organiserRoleId, "role-org");
+    await setSetting(env, SETTING_KEYS.organiserRoleId, "role-org", FIRST_CIRCLE_ID);
 
     expect((await click("somebody")).data.content).toContain("Only an organiser");
   });

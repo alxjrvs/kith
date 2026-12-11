@@ -4,7 +4,7 @@ import { db, schema } from "../db/index.ts";
 import { SETTING_KEYS, getSetting } from "../db/settings.ts";
 import { attendanceRows } from "../attendance/rows.ts";
 import { quorumOf, type Quorum } from "../attendance/quorum.ts";
-import { loadProjectionTarget, sessionTitle } from "../projection/target.ts";
+import { loadProjectionTarget, sessionTitle, targetCircle } from "../projection/target.ts";
 import { logsForSession, type LogEntry } from "./logs.ts";
 
 /**
@@ -85,7 +85,7 @@ export async function sessionDetail(
 
   const { session } = target;
   const rows = await attendanceRows(env, sessionId);
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
+  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, targetCircle(target));
 
   const link = await db(env)
     .select()

@@ -15,6 +15,7 @@ import {
 } from "../src/hub/interest-claims.ts";
 import { deleteUserData } from "../src/privacy/delete.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Interested by typed Discord username, the fallback for somebody who fell off
@@ -119,10 +120,10 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1");
-  await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1");
-  await setSetting(env, SETTING_KEYS.adminUserId, "1009");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.adminUserId, "1009", FIRST_CIRCLE_ID);
   await db(env).insert(schema.users).values([
     { discordId: "1003", username: "rowan", feedToken: "t-1003" },
     { discordId: "1009", username: "jrvs", feedToken: "t-1009" },

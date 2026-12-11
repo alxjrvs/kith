@@ -10,6 +10,7 @@ import {
   auditPage,
   type AuditRow,
 } from "../src/console/audit.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The audit log.
@@ -96,8 +97,8 @@ beforeEach(async () => {
   for (const table of ["audit_log", "discord_tokens", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await person("1001", "alx");
   // Against the real clock rather than `NOW`. `sessionFrom` compares this to the
   // clock it is actually running on, so an expiry anchored to a frozen date is a

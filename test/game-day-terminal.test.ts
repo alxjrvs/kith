@@ -13,6 +13,7 @@ import {
   sessionIdFor,
   transition,
 } from "../src/game-days/lifecycle.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * How a day ends: played, or called off.
@@ -125,7 +126,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", minPlayers: 3, maxPlayers: 4 });

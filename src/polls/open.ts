@@ -113,10 +113,10 @@ export async function openPoll(
    * read from the row that holds it.
    */
   const parent = campaignId ?? (await campaignOf(env, targetSessionId));
-  const circleId = await circleForPoll(env, parent, gameId);
+  const circleId = await circleForPoll(env, parent, gameId, targetSessionId);
 
   const windowHours =
-    (await getSetting<number>(env, SETTING_KEYS.pollWindowHours)) ?? DEFAULT_WINDOW_HOURS;
+    (await getSetting<number>(env, SETTING_KEYS.pollWindowHours, circleId)) ?? DEFAULT_WINDOW_HOURS;
   const closesAt = Math.floor(now.getTime() / 1000) + windowHours * 3600;
   const pollId = mintId();
 
@@ -143,7 +143,7 @@ export async function openPoll(
         id: pollId,
         ...(targetSessionId ? { targetSessionId } : {}),
         ...(parent ? { campaignId: parent } : {}),
-        ...(circleId ? { circleId } : {}),
+        circleId,
         ...(gameId ? { gameId } : {}),
         ...(gameDayKind ? { gameDayKind } : {}),
         winRule: derived.winRule,
