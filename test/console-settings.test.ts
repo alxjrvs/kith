@@ -6,6 +6,7 @@ import { SETTING_KEYS, getSetting, setSetting } from "../src/db/settings.ts";
 import { createApp } from "../src/http/app.ts";
 import { SESSION_COOKIE, issueSession } from "../src/console/cookies.ts";
 import { settingsView } from "../src/console/settings.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The settings page.
@@ -75,8 +76,8 @@ beforeEach(async () => {
   for (const table of ["audit_log", "discord_tokens", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.users)
     .values({ discordId: "1001", username: "ada", feedToken: "t" });
@@ -106,7 +107,7 @@ describe("the allow-list", () => {
     expect(res.status).toBe(400);
     // Not stored, not even as a harmless extra row. A settings entry that
     // nothing reads is worse than no page at all.
-    expect(await getSetting(env, "kith.vibes")).toBeUndefined();
+    expect(await getSetting(env, "kith.vibes", FIRST_CIRCLE_ID)).toBeUndefined();
     expect(await audit()).toEqual([]);
   });
 
@@ -126,7 +127,7 @@ describe("the allow-list", () => {
     expect((await res.json()) as { error: string }).toMatchObject({
       error: expect.stringContaining("adopt-ids"),
     });
-    expect(await getSetting(env, SETTING_KEYS.guildId)).toBe("g1");
+    expect(await getSetting(env, SETTING_KEYS.guildId, FIRST_CIRCLE_ID)).toBe("g1");
   });
 
   it("renders the guild read-only rather than hiding it", async () => {
@@ -143,7 +144,7 @@ describe("what a value has to be", () => {
     expect(
       (await put(SETTING_KEYS.reminderStepsHours, [72, 24, 2])).status,
     ).toBe(200);
-    expect(await getSetting(env, SETTING_KEYS.reminderStepsHours)).toEqual([
+    expect(await getSetting(env, SETTING_KEYS.reminderStepsHours, FIRST_CIRCLE_ID)).toEqual([
       72, 24, 2,
     ]);
   });
@@ -155,7 +156,7 @@ describe("what a value has to be", () => {
     // not ordered is one where "the next step" is whichever row was read first.
     expect(res.status).toBe(400);
     expect(
-      await getSetting(env, SETTING_KEYS.reminderStepsHours),
+      await getSetting(env, SETTING_KEYS.reminderStepsHours, FIRST_CIRCLE_ID),
     ).toBeUndefined();
   });
 
@@ -169,7 +170,7 @@ describe("what a value has to be", () => {
     expect((await put(SETTING_KEYS.timezone, "Pacific/Auckland")).status).toBe(
       200,
     );
-    expect(await getSetting(env, SETTING_KEYS.timezone)).toBe(
+    expect(await getSetting(env, SETTING_KEYS.timezone, FIRST_CIRCLE_ID)).toBe(
       "Pacific/Auckland",
     );
   });
@@ -181,7 +182,7 @@ describe("what a value has to be", () => {
     // next time a country moves its clocks, and a zone the runtime does not know
     // is one every rendering in the repo would throw on.
     expect(res.status).toBe(400);
-    expect(await getSetting(env, SETTING_KEYS.timezone)).toBeUndefined();
+    expect(await getSetting(env, SETTING_KEYS.timezone, FIRST_CIRCLE_ID)).toBeUndefined();
   });
 
   it("refuses a horizon of zero", async () => {
@@ -191,7 +192,7 @@ describe("what a value has to be", () => {
 
 describe("the audit row", () => {
   it("carries the old value and the new one", async () => {
-    await setSetting(env, SETTING_KEYS.horizonSessions, 4);
+    await setSetting(env, SETTING_KEYS.horizonSessions, 4, FIRST_CIRCLE_ID);
 
     expect((await put(SETTING_KEYS.horizonSessions, 1)).status).toBe(200);
 
@@ -239,7 +240,7 @@ describe("who may", () => {
   it("refuses a write from somebody who is not an organiser", async () => {
     roles = [];
     expect((await put(SETTING_KEYS.pollWindowHours, 48)).status).toBe(403);
-    expect(await getSetting(env, SETTING_KEYS.pollWindowHours)).toBeUndefined();
+    expect(await getSetting(env, SETTING_KEYS.pollWindowHours, FIRST_CIRCLE_ID)).toBeUndefined();
   });
 
   it("refuses the list to them too", async () => {

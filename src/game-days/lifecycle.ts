@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { circleOf } from "../circles/index.ts";
 import { bumpIcsSequence } from "../ics/sequence.ts";
 import {
   SETTING_DEFAULTS,
@@ -214,9 +215,9 @@ export async function transition(
   // batch is left with nothing in it that can throw for its own reasons.
   const standing = [
     assumeJob(sessionId, day.endsAt),
-    await lockJob(env, gameDayId, day.startsAt),
-    await jeopardyJob(env, sessionId, day.startsAt),
-    ...(await reminderJobs(env, sessionId, day.startsAt)),
+    await lockJob(env, gameDayId, day.startsAt, circleOf(day)),
+    await jeopardyJob(env, sessionId, day.startsAt, circleOf(day)),
+    ...(await reminderJobs(env, sessionId, day.startsAt, circleOf(day))),
   ];
 
   // One commit. Opening seating and the jobs that carry the day to its end are
@@ -279,12 +280,14 @@ export async function lockJob(
   env: Env,
   gameDayId: string,
   startsAt: number,
+  circleId: string,
   now = Math.floor(Date.now() / 1000),
 ): Promise<ArmedJob> {
   const hours = await settingOr<number>(
     env,
     SETTING_KEYS.gameDayLockLeadHours,
     SETTING_DEFAULTS[SETTING_KEYS.gameDayLockLeadHours],
+    circleId,
   );
   const lead = startsAt - hours * 3600;
 
@@ -303,8 +306,8 @@ export async function lockJob(
   };
 }
 
-export async function armLock(env: Env, gameDayId: string, startsAt: number): Promise<void> {
-  await rearm(db(env), [await lockJob(env, gameDayId, startsAt)]);
+export async function armLock(env: Env, gameDayId: string, startsAt: number, circleId: string): Promise<void> {
+  await rearm(db(env), [await lockJob(env, gameDayId, startsAt, circleId)]);
 }
 
 /**

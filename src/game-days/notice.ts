@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { requireGuildId } from "../db/settings.ts";
+import { circleOf } from "../circles/index.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { escapeMarkdown } from "../discord/markdown.ts";
 import { asDiscordFailure, postMessage } from "../discord/rest.ts";
@@ -27,9 +28,10 @@ export async function postDayNoticeOnce(
   label: string,
   payload: MessagePayload,
 ): Promise<string | undefined> {
-  const destination = await destinationForDay(env, gameDayId);
-  if (!destination) return undefined;
-  const guildId = await requireGuildId(env);
+  const found = await destinationForDay(env, gameDayId);
+  if (!found) return undefined;
+  const { destination, circleId } = found;
+  const guildId = await requireGuildId(env, circleId);
 
   const ref = { surface: "discord", kind: "message", targetId: gameDayId, label } as const;
   const { mine, publication } = await claim(env, ref, destination);
@@ -57,29 +59,31 @@ export async function postDayNoticeOnce(
 
 /**
  * Where a post about this day goes: its thread, or the channel its signup post
- * went to, or the scheduling channel — in that order, and the first one that
- * exists.
+ * went to, or its circle's scheduling channel — in that order, and the first
+ * one that exists. With the day's circle, whose server the post goes through.
  */
 export async function destinationForDay(
   env: Env,
   gameDayId: string,
-): Promise<string | undefined> {
+): Promise<{ destination: string; circleId: string } | undefined> {
   const day = await db(env)
     .select({
       threadId: schema.gameDays.threadId,
       discordChannelId: schema.gameDays.discordChannelId,
       gameId: schema.gameDays.gameId,
+      circleId: schema.gameDays.circleId,
     })
     .from(schema.gameDays)
     .where(eq(schema.gameDays.id, gameDayId))
     .get();
   if (!day) return undefined;
 
-  return (
+  const circleId = circleOf(day);
+  const destination =
     day.threadId ??
     day.discordChannelId ??
-    (await schedulingChannel(env, await isStagingParent(env, { gameId: day.gameId })))
-  );
+    (await schedulingChannel(env, await isStagingParent(env, { gameId: day.gameId }), circleId));
+  return destination ? { destination, circleId } : undefined;
 }
 
 /**

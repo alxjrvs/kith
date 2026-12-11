@@ -2,6 +2,7 @@ import { and, count, eq, gt, isNotNull, notInArray, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { SETTING_DEFAULTS, SETTING_KEYS, settingOr } from "../db/settings.ts";
+import { circleOf } from "../circles/index.ts";
 import { armAssume } from "../attendance/assume.ts";
 import { armDayOf, dayOfJob } from "../attendance/day-of.ts";
 import { enforceEventCap } from "./event-cap.ts";
@@ -34,20 +35,22 @@ export interface MaterialisedSession {
 }
 
 export async function materialiseHorizon(env: Env, now: Date): Promise<MaterialisedSession[]> {
-  const horizon = await settingOr(
-    env,
-    SETTING_KEYS.horizonSessions,
-    SETTING_DEFAULTS["horizon.sessions"],
-  );
-  const timezone = await settingOr(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone);
-
   const made: MaterialisedSession[] = [];
 
   for (const row of await runningWithCadence(env)) {
     // One campaign's bad cadence must not stop the others' from being made.
     try {
+      // Each campaign runs on its own circle's horizon and clock.
+      const circleId = circleOf(row.campaign);
+      const horizon = await settingOr(
+        env,
+        SETTING_KEYS.horizonSessions,
+        SETTING_DEFAULTS["horizon.sessions"],
+        circleId,
+      );
+      const timezone = await settingOr(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone, circleId);
       made.push(...(await materialiseOne(env, row, { now, horizon, timezone })));
-      await healDayOf(env, row.campaign.id, now);
+      await healDayOf(env, row.campaign.id, now, circleId);
       // Every running campaign, not only the ones that gained a session: the
       // Discord horizon moves when a session *passes*, not only when one is made.
       await enforceEventCap(env, row.campaign.id, now);
@@ -121,7 +124,7 @@ async function materialiseOne(
 
     if (inserted.length === 0) continue;
 
-    await armJobs(env, sessionId, occurrence.startsAt, occurrence.endsAt);
+    await armJobs(env, sessionId, occurrence.startsAt, occurrence.endsAt, circleOf(campaign));
     made.push({
       campaignId: campaign.id,
       sessionId,
@@ -153,7 +156,13 @@ const PLACEHOLDER_LOCATION = "To be confirmed";
  * No reminder ladder: the day-of post *is* the reminder, and a DM three days out
  * asking somebody to answer a post that does not exist yet would be nonsense.
  */
-async function armJobs(env: Env, sessionId: string, startsAt: number, endsAt: number): Promise<void> {
+async function armJobs(
+  env: Env,
+  sessionId: string,
+  startsAt: number,
+  endsAt: number,
+  circleId: string,
+): Promise<void> {
   await db(env)
     .insert(schema.jobs)
     .values({
@@ -169,7 +178,7 @@ async function armJobs(env: Env, sessionId: string, startsAt: number, endsAt: nu
   // session does, so they upsert their `run_at` rather than being written once
   // and forgotten. A session materialised on its own day posts on the next
   // drain rather than being skipped for having a run_at in the past.
-  await armDayOf(env, sessionId, startsAt);
+  await armDayOf(env, sessionId, startsAt, circleId);
   // No jeopardy check either: a day out, nobody has been asked yet, so there is
   // no tally to be short of. A roster member's `I can't make it` opens the date
   // poll from the click itself (`SessionLock.setIntent`).
@@ -185,7 +194,7 @@ async function armJobs(env: Env, sessionId: string, startsAt: number, endsAt: nu
  * Insert-if-missing, never re-arm: a job that exists was armed or moved by
  * somebody, and one that is `done` has posted.
  */
-async function healDayOf(env: Env, campaignId: string, now: Date): Promise<void> {
+async function healDayOf(env: Env, campaignId: string, now: Date, circleId: string): Promise<void> {
   const upcoming = await db(env)
     .select({ id: schema.sessions.id, startsAt: schema.sessions.startsAt })
     .from(schema.sessions)
@@ -200,7 +209,7 @@ async function healDayOf(env: Env, campaignId: string, now: Date): Promise<void>
     .all();
   if (upcoming.length === 0) return;
 
-  const jobs = await Promise.all(upcoming.map((row) => dayOfJob(env, row.id, row.startsAt)));
+  const jobs = await Promise.all(upcoming.map((row) => dayOfJob(env, row.id, row.startsAt, circleId)));
   await db(env)
     .insert(schema.jobs)
     .values(jobs.map((job) => ({ ...job, idempotencyKey: job.id })))

@@ -1,7 +1,7 @@
 import { inArray, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { SETTING_KEYS, clearSetting, getSetting, setSetting } from "../db/settings.ts";
+import { SETTING_KEYS, clearGlobalSetting, getGlobalSetting, setGlobalSetting } from "../db/settings.ts";
 import { GoogleError, accessToken, watchCalendarId } from "./calendar.ts";
 import { applyChange, applyDeletion } from "./inbound.ts";
 import {
@@ -86,7 +86,7 @@ export interface Listing {
  * a cursor mid-pagination would skip everything on the pages not yet read.
  */
 export async function listCalendar(env: Env): Promise<Listing> {
-  const stored = await getSetting<string>(env, SETTING_KEYS.googleSyncToken);
+  const stored = await getGlobalSetting<string>(env, SETTING_KEYS.googleSyncToken);
 
   try {
     return await pages(env, stored);
@@ -98,7 +98,7 @@ export async function listCalendar(env: Env): Promise<Listing> {
     // push that would have caused one has already been collapsed away.
     if (!(error instanceof GoogleError) || error.status !== 410) throw error;
 
-    await clearSetting(env, SETTING_KEYS.googleSyncToken);
+    await clearGlobalSetting(env, SETTING_KEYS.googleSyncToken);
     const listing = await pages(env, undefined);
     return { ...listing, full: true };
   }
@@ -130,7 +130,7 @@ async function pages(env: Env, syncToken: string | undefined): Promise<Listing> 
 
     // The last page. Only now is there a cursor that covers everything read.
     if (page.nextSyncToken) {
-      await setSetting(env, SETTING_KEYS.googleSyncToken, page.nextSyncToken);
+      await setGlobalSetting(env, SETTING_KEYS.googleSyncToken, page.nextSyncToken);
     }
     return { events, full: syncToken === undefined };
   }

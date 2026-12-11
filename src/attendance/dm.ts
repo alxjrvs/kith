@@ -26,6 +26,8 @@ export async function tryDm(
   env: Env,
   userId: string,
   payload: MessagePayload,
+  /** Whose server's governor the DM queues behind: the circle it is about. */
+  circleId: string,
 ): Promise<DmOutcome> {
   const user = await db(env)
     .select({ dmState: schema.users.dmState })
@@ -36,7 +38,7 @@ export async function tryDm(
   // Asked and answered. No call, no slot spent.
   if (user?.dmState === "closed") return "already-closed";
 
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleId);
 
   try {
     await throughGovernor(env, guildId, async () => {

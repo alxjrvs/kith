@@ -4,7 +4,7 @@ import { db, schema } from "../db/index.ts";
 import { requireGuildId } from "../db/settings.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { asDiscordFailure, postMessage } from "../discord/rest.ts";
-import { loadProjectionTarget } from "../projection/target.ts";
+import { loadProjectionTarget, targetCircle } from "../projection/target.ts";
 import { claim, record, recordFailure, release } from "../projection/publications.ts";
 import { renderAttendancePost } from "./render.ts";
 import { channelOf } from "./thread.ts";
@@ -57,7 +57,7 @@ export async function postAttendancePost(env: Env, sessionId: string): Promise<s
     rows: await attendanceRows(env, sessionId),
     asOf: new Date(),
   });
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, targetCircle(target));
 
   const { mine, publication } = await claim(env, ref, channelId);
 

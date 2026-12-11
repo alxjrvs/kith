@@ -15,6 +15,7 @@ import {
   locationOf,
   sessionTitle,
 } from "../src/projection/target.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The target grows a second parent.
@@ -90,7 +91,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", maxPlayers: 4 });

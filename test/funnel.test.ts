@@ -5,6 +5,7 @@ import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { funnelView, pruneFunnel, track } from "../src/obs/funnel.ts";
 import { roleOutcome } from "../src/obs/role-alert.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /** The way in, written down: counts, people stuck, failures, and the admin told. */
 await fakeDiscord();
@@ -25,7 +26,7 @@ beforeEach(async () => {
   for (const t of ["funnel_events", "server_requests", "interest_claims", "publications", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env).insert(schema.users).values({ discordId: "2001", username: "newcomer", globalName: "Newcomer", feedToken: "t" });
 });
 
@@ -63,7 +64,7 @@ describe("the funnel", () => {
   });
 
   it("records a role Kith couldn't give, and DMs the admin once a day per campaign", async () => {
-    await setSetting(env, SETTING_KEYS.adminUserId, "1009");
+    await setSetting(env, SETTING_KEYS.adminUserId, "1009", FIRST_CIRCLE_ID);
     await roleOutcome(env, "2001", "colossus", "no-permission");
     await roleOutcome(env, "2001", "colossus", "no-permission");
     expect(dms).toHaveLength(1);
@@ -75,14 +76,14 @@ describe("the funnel", () => {
   });
 
   it("tells the admin once about a missing permission, whichever campaign hit it", async () => {
-    await setSetting(env, SETTING_KEYS.adminUserId, "1009");
+    await setSetting(env, SETTING_KEYS.adminUserId, "1009", FIRST_CIRCLE_ID);
     await roleOutcome(env, "2001", "colossus", "no-permission");
     await roleOutcome(env, "2001", "umbra", "no-permission");
     expect(dms).toHaveLength(1);
   });
 
   it("says nothing about somebody simply not in the server yet, or a campaign with no role", async () => {
-    await setSetting(env, SETTING_KEYS.adminUserId, "1009");
+    await setSetting(env, SETTING_KEYS.adminUserId, "1009", FIRST_CIRCLE_ID);
     await roleOutcome(env, "2001", "colossus", "not-in-server");
     await roleOutcome(env, "2001", "colossus", "no-role-linked");
     expect(dms).toEqual([]);

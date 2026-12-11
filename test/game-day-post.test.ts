@@ -16,6 +16,7 @@ import {
 } from "../src/game-days/post.ts";
 import { renderSignupPost, seatButtons } from "../src/game-days/render.ts";
 import { capacityOf, claimSeat, signupsForDay } from "../src/game-days/signups.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The seating stage's post. Send-only, once, and rendered from D1 — the same
@@ -122,7 +123,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", maxPlayers: 4 });
@@ -262,7 +263,7 @@ describe("sending it", () => {
 
   it("falls back to the scheduling channel when the day has none", async () => {
     await day({ discordChannelId: null });
-    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-fallback");
+    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-fallback", FIRST_CIRCLE_ID);
 
     await postSignupPost(env, DAY_ID);
 

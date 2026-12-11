@@ -6,6 +6,7 @@ import { db, schema } from "../src/db/index.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { reconcileDiscordEvents } from "../src/discord/reconcile.ts";
 import type { OutboxMessage } from "../src/env.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The hourly reconcile works out what the server's event list should hold from
@@ -61,7 +62,7 @@ beforeEach(async () => {
   for (const table of ["publications", "jobs", "sessions", "campaigns", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, `rg${++guilds}`);
+  await setSetting(env, SETTING_KEYS.guildId, `rg${++guilds}`, FIRST_CIRCLE_ID);
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if ((init?.method ?? "GET") === "DELETE") {

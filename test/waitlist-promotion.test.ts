@@ -7,6 +7,7 @@ import { drainJobs } from "../src/jobs/drain.ts";
 import { claimSeat, signupsForDay, withdraw } from "../src/game-days/signups.ts";
 import { PROMOTED_JOB, nextUp, promoteFromWaitlist } from "../src/game-days/promote.ts";
 import { promotedNotice } from "../src/game-days/notice.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * A freed seat, and a new post saying so.
@@ -82,7 +83,7 @@ beforeEach(async () => {
   for (const table of ["publications", "signups", "jobs", "game_days", "games", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", maxPlayers: 2 });

@@ -16,6 +16,7 @@ import {
   standing,
   type PublicationRef,
 } from "../src/projection/publications.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * #73: Kith can lose the only record of something it published. These are the
@@ -85,7 +86,7 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM campaigns").run();
   await env.DB.prepare("DELETE FROM users").run();
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {
@@ -233,7 +234,7 @@ describe("the attendance post, under #73", () => {
     await expect(postAttendancePost(env, SESSION_ID)).rejects.toThrow();
     expect(await find(env, messageRef)).toBeUndefined();
 
-    await setSetting(env, SETTING_KEYS.guildId, "g1");
+    await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
     expect(await postAttendancePost(env, SESSION_ID)).toBe("msg-1");
   });
 

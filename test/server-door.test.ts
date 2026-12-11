@@ -13,6 +13,7 @@ import { CHECK_JOB, WATCH_JOB, watchForJoin } from "../src/hub/server-door.ts";
 import { ROLE_JOB, giveGameRole } from "../src/hub/game-role.ts";
 import { InteractionResponseType, InteractionType, MessageFlags } from "../src/discord/types.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Signing up from the site without being in the Kith server: the signup is
@@ -158,10 +159,10 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
-  await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1");
-  await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1", FIRST_CIRCLE_ID);
 
   await person("1001", "Ada");
   await person("1003", "Rowan");
@@ -263,7 +264,7 @@ describe("somebody not in the server, when Kith can't make an invite at once", (
   });
 
   it("uses the approvals channel when one is set", async () => {
-    await setSetting(env, SETTING_KEYS.approvalsChannelId, "approvals-1");
+    await setSetting(env, SETTING_KEYS.approvalsChannelId, "approvals-1", FIRST_CIRCLE_ID);
     await call("POST", "/api/hub/campaigns/colossus/signup", await as("2001"), { action: "in" });
     await postAsk(env, "2001");
     expect(posted[0]!.channel).toBe("approvals-1");
@@ -465,7 +466,7 @@ describe("asking the GM by DM", () => {
 
   it("DMs Kith's admin when nobody runs what they signed up for", async () => {
     await env.DB.prepare("DELETE FROM campaign_members").run();
-    await setSetting(env, SETTING_KEYS.adminUserId, "1001");
+    await setSetting(env, SETTING_KEYS.adminUserId, "1001", FIRST_CIRCLE_ID);
     await call("POST", "/api/hub/campaigns/colossus/signup", await as("2001"), { action: "in" });
     await postAsk(env, "2001");
 
@@ -619,7 +620,7 @@ describe("the game's role and channel", () => {
     await db(env)
       .insert(schema.campaignMembers)
       .values({ campaignId: "colossus", userId: "1003", role: "gm", joinedAt: 1 });
-    await setSetting(env, SETTING_KEYS.adminUserId, "1001");
+    await setSetting(env, SETTING_KEYS.adminUserId, "1001", FIRST_CIRCLE_ID);
 
     await call("POST", "/api/hub/campaigns/colossus/signup", await as("2001"), { action: "interested" });
     await postAsk(env, "2001");

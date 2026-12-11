@@ -11,6 +11,7 @@ import { InteractionResponseType, InteractionType, MessageFlags } from "../src/d
 import { RESCHEDULE_JOB } from "../src/polls/reschedule.ts";
 import { GM_ASK_JOB, gmCallId } from "../src/sessions/gm-call.ts";
 import type { OutboxMessage } from "../src/env.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Somebody can't make it, and the GM decides (Jrvs, 2026-11-24): the GM is asked
@@ -107,8 +108,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.timezone, "America/New_York");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.timezone, "America/New_York", FIRST_CIRCLE_ID);
   const statements = seedStatements(
     { name: "Age of Umbra", kind: "run", discordChannelId: "chan-1", discordRoleId: "role-1" },
     { number: 12, startsAt: STARTS_AT, endsAt: STARTS_AT + 3 * 3600, location: "The Wreck" },
@@ -176,7 +177,7 @@ describe("asking the GM", () => {
 
   it("asks in the organisers' channel, naming the GM, when their DMs are closed", async () => {
     dmsClosed = true;
-    await setSetting(env, SETTING_KEYS.approvalsChannelId, "approvals-1");
+    await setSetting(env, SETTING_KEYS.approvalsChannelId, "approvals-1", FIRST_CIRCLE_ID);
     await vetoAndAsk();
 
     const fallback = posted.find((call) => call.path === "/channels/approvals-1/messages");
@@ -211,7 +212,7 @@ describe("asking the GM", () => {
 
   it("asks Kith's admin for a campaign with no GM", async () => {
     await db(env).delete(schema.campaignMembers).where(eq(schema.campaignMembers.userId, "gm-1"));
-    await setSetting(env, SETTING_KEYS.adminUserId, "p-2");
+    await setSetting(env, SETTING_KEYS.adminUserId, "p-2", FIRST_CIRCLE_ID);
     await vetoAndAsk();
 
     expect(posted[0]?.body).toEqual({ recipient_id: "p-2" });

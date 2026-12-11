@@ -10,6 +10,7 @@ import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { sessionDetail, syncStateOf } from "../src/console/session-detail.ts";
 import { resetSettings } from "./reset-settings.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The session rail. Read-only, and the thing worth testing is what it says when
@@ -91,8 +92,8 @@ beforeEach(async () => {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await person("1001");
   await db(env)
     .insert(schema.discordTokens)
@@ -208,7 +209,7 @@ describe("the links", () => {
   });
 
   it("has neither when the guild id has never been seeded", async () => {
-    await clearSetting(env, SETTING_KEYS.guildId);
+    await clearSetting(env, SETTING_KEYS.guildId, FIRST_CIRCLE_ID);
     await seed({ threadId: "thread-1", discordEventId: "event-1" });
 
     const detail = (await sessionDetail(env, "s"))!;
@@ -379,7 +380,7 @@ describe("the three writes", () => {
 
   it("opens a targeted poll through the same path the bot uses", async () => {
     await seed();
-    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-1");
+    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-1", FIRST_CIRCLE_ID);
 
     const res = await post("/api/sessions/s/poll", { dates: "2027-01-09 19:00" });
 
@@ -391,7 +392,7 @@ describe("the three writes", () => {
 
   it("refuses a second poll with the sentence the bot gives", async () => {
     await seed();
-    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-1");
+    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-1", FIRST_CIRCLE_ID);
     await post("/api/sessions/s/poll", { dates: "2027-01-09 19:00" });
 
     const res = await post("/api/sessions/s/poll", { dates: "2027-01-16 19:00" });

@@ -7,6 +7,7 @@ import { seedStatements } from "../src/db/seed-sql.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { armReminders, sendReminder } from "../src/attendance/reminders.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Three nudges, and only to the people who have not answered. A reminder sent to
@@ -87,7 +88,7 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "campaign_members", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }
@@ -101,7 +102,7 @@ afterEach(() => {
 
 describe("arming the ladder", () => {
   it("puts one job at each step", async () => {
-    await armReminders(env, SESSION_ID, STARTS_AT);
+    await armReminders(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
 
     const rows = await db(env).select().from(schema.jobs).all();
     expect(rows.map((row) => row.runAt).sort((a, b) => a - b)).toEqual(
@@ -110,8 +111,8 @@ describe("arming the ladder", () => {
   });
 
   it("takes the steps from settings", async () => {
-    await setSetting(env, SETTING_KEYS.reminderStepsHours, [12]);
-    await armReminders(env, SESSION_ID, STARTS_AT);
+    await setSetting(env, SETTING_KEYS.reminderStepsHours, [12], FIRST_CIRCLE_ID);
+    await armReminders(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
 
     const rows = await db(env).select().from(schema.jobs).all();
     expect(rows).toHaveLength(1);
@@ -119,10 +120,10 @@ describe("arming the ladder", () => {
   });
 
   it("moves the whole ladder with the session", async () => {
-    await armReminders(env, SESSION_ID, STARTS_AT);
+    await armReminders(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
     const moved = STARTS_AT + 7 * 86_400;
 
-    await armReminders(env, SESSION_ID, moved);
+    await armReminders(env, SESSION_ID, moved, FIRST_CIRCLE_ID);
 
     const rows = await db(env).select().from(schema.jobs).all();
     // A nudge at the old T-24h is a nudge on the wrong day.
@@ -220,7 +221,7 @@ describe("sending one", () => {
 describe("the drain", () => {
   it("sends the rung whose time has come", async () => {
     await member("a", null);
-    await armReminders(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armReminders(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
 
     await drainJobs(env);
 

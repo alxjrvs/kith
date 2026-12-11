@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { circleOf } from "../circles/index.ts";
 import { SETTING_KEYS, getSetting, requireGuildId } from "../db/settings.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { addGuildMemberRole, asDiscordFailure, isMissingPermission } from "../discord/rest.ts";
@@ -46,7 +47,7 @@ export type RoleOutcome =
 export async function giveGameRole(env: Env, userId: string, campaignId: string): Promise<RoleOutcome> {
   const d = db(env);
   const campaign = await d
-    .select({ roleId: schema.campaigns.discordRoleId })
+    .select({ roleId: schema.campaigns.discordRoleId, circleId: schema.campaigns.circleId })
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, campaignId))
     .get();
@@ -67,7 +68,7 @@ export async function giveGameRole(env: Env, userId: string, campaignId: string)
     .get();
   if (!signup) return "not-signed-up";
 
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleOf(campaign));
   const roleId = campaign.roleId;
   try {
     await throughGovernor(env, guildId, () => addGuildMemberRole(env, guildId, userId, roleId));
@@ -94,11 +95,15 @@ export async function giveGameRole(env: Env, userId: string, campaignId: string)
 
 /**
  * Where the site points somebody who signed up: the game's own scheduling
- * channel, as a Discord link. Null when the game has no channel, or the guild
- * isn't set.
+ * channel, as a Discord link on its circle's server. Null when the game has no
+ * channel, or the circle has no server.
  */
-export async function channelLink(env: Env, channelId: string | null | undefined): Promise<string | null> {
+export async function channelLink(
+  env: Env,
+  channelId: string | null | undefined,
+  circleId: string,
+): Promise<string | null> {
   if (!channelId) return null;
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
+  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, circleId);
   return guildId ? `https://discord.com/channels/${guildId}/${channelId}` : null;
 }

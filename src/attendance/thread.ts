@@ -10,7 +10,7 @@ import {
 import { throughGovernor } from "../discord/governor.ts";
 import { isThreadAlreadyStarted, postMessage, startThreadFromMessage } from "../discord/rest.ts";
 import { claim, find, record, release } from "../projection/publications.ts";
-import { sessionTitle, type ProjectionTarget } from "../projection/target.ts";
+import { sessionTitle, targetCircle, type ProjectionTarget } from "../projection/target.ts";
 import type { MessagePayload } from "./render.ts";
 import { isStaging, schedulingChannel } from "../projection/staging.ts";
 
@@ -71,11 +71,13 @@ export async function startSessionThread(
     return undefined;
   }
 
-  const guildId = await requireGuildId(env);
+  const circleId = targetCircle(target);
+  const guildId = await requireGuildId(env, circleId);
   const timeZone = await settingOr<string>(
     env,
     SETTING_KEYS.timezone,
     SETTING_DEFAULTS[SETTING_KEYS.timezone],
+    circleId,
   );
   let threadId: string;
   try {
@@ -114,7 +116,7 @@ export async function postToSession(
   const destination = target.session.threadId ?? (await channelOf(env, target));
   if (!destination) return undefined;
 
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, targetCircle(target));
   const message = await throughGovernor(env, guildId, () =>
     postMessage(env, destination, payload),
   );
@@ -160,13 +162,13 @@ export async function destinationFor(
 
 /**
  * The channel a session's posts belong in: its campaign's, or its day's, and
- * the scheduling channel for anything with neither.
+ * its circle's scheduling channel for anything with neither.
  */
 export async function channelOf(env: Env, target: ProjectionTarget): Promise<string | undefined> {
   return (
     target.campaign?.discordChannelId ??
     target.gameDay?.discordChannelId ??
-    (await schedulingChannel(env, isStaging(target)))
+    (await schedulingChannel(env, isStaging(target), targetCircle(target)))
   );
 }
 

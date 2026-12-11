@@ -4,6 +4,7 @@ import { db, schema } from "../db/index.ts";
 import { SETTING_KEYS, getSetting } from "../db/settings.ts";
 import { gmOf, rosterOf } from "../campaigns/roster.ts";
 import { decide, type WinRule } from "../polls/win-rule.ts";
+import { circleOf } from "../circles/index.ts";
 
 /**
  * A campaign's open date polls, listed and linked — and nothing else.
@@ -79,7 +80,7 @@ export interface CampaignPolls {
 
 export async function campaignPolls(env: Env, campaignId: string): Promise<CampaignPolls> {
   const campaign = await db(env)
-    .select({ autoResolvePolls: schema.campaigns.autoResolvePolls })
+    .select({ autoResolvePolls: schema.campaigns.autoResolvePolls, circleId: schema.campaigns.circleId })
     .from(schema.campaigns)
     .where(eq(schema.campaigns.id, campaignId))
     .get();
@@ -96,7 +97,7 @@ export async function campaignPolls(env: Env, campaignId: string): Promise<Campa
     return { autoResolvePolls: campaign.autoResolvePolls === 1, polls: [] };
   }
 
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
+  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, circleOf(campaign));
   const rosterSize = (await rosterOf(env, campaignId)).length;
   const gm = await gmOf(env, campaignId);
 

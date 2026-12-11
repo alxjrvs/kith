@@ -15,6 +15,7 @@ import {
   proposalsFor,
 } from "../src/polls/reschedule.ts";
 import { GM_ASK_JOB, decide as gmDecides } from "../src/sessions/gm-call.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * What happens when one person cannot make it (#173).
@@ -142,8 +143,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.timezone, "America/New_York");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.timezone, "America/New_York", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }

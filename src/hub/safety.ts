@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { FIRST_CIRCLE_ID, circleOf } from "../circles/index.ts";
 import { SETTING_KEYS, getSetting, requireGuildId } from "../db/settings.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { asDiscordFailure, postMessage } from "../discord/rest.ts";
@@ -31,6 +32,8 @@ export interface GameRef {
   staging: boolean;
   /** The game's own Discord channel, when it has one. */
   channelId: string | null;
+  /** The circle the game belongs to: whose channels, clock and admin it uses. */
+  circleId: string;
 }
 
 /** The game behind a home base slug, if the viewer may see it. A campaign wins, as on the home base. */
@@ -38,21 +41,39 @@ export async function gameFor(env: Env, slug: string, viewer: Viewer): Promise<G
   const listing = await listingFor(env, "campaign", slug, viewer);
   if (listing) {
     const row = await db(env)
-      .select({ channelId: schema.campaigns.discordChannelId, staging: schema.campaigns.staging })
+      .select({
+        channelId: schema.campaigns.discordChannelId,
+        staging: schema.campaigns.staging,
+        circleId: schema.campaigns.circleId,
+      })
       .from(schema.campaigns)
       .where(eq(schema.campaigns.id, slug))
       .get();
     if (!row) return undefined;
-    return { kind: "campaign", id: slug, name: listing.name, staging: row.staging === 1, channelId: row.channelId };
+    return {
+      kind: "campaign",
+      id: slug,
+      name: listing.name,
+      staging: row.staging === 1,
+      channelId: row.channelId,
+      circleId: circleOf(row),
+    };
   }
   const game = (await catalog(env, viewer)).find((g) => g.id === slug && g.category === "board");
   if (!game) return undefined;
   const row = await db(env)
-    .select({ staging: schema.games.staging })
+    .select({ staging: schema.games.staging, circleId: schema.games.circleId })
     .from(schema.games)
     .where(eq(schema.games.id, slug))
     .get();
-  return { kind: "board", id: slug, name: game.name, staging: row?.staging === 1, channelId: null };
+  return {
+    kind: "board",
+    id: slug,
+    name: game.name,
+    staging: row?.staging === 1,
+    channelId: null,
+    circleId: row ? circleOf(row) : FIRST_CIRCLE_ID,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -152,9 +173,9 @@ export async function deliverStopSign(env: Env, id: string): Promise<StopSignOut
     errors.push("Discord: too late to post the alert now, so Kith stopped trying");
   } else if (!posted && !unconfirmed) {
     try {
-      const channelId = game.channelId ?? (await schedulingChannel(env, game.staging));
+      const channelId = game.channelId ?? (await schedulingChannel(env, game.staging, game.circleId));
       if (!channelId) throw new Error("this game has no Discord channel, and no scheduling channel is set");
-      const guildId = await requireGuildId(env);
+      const guildId = await requireGuildId(env, game.circleId);
       // Claimed before the call, the way every post is.
       const claimed = await d
         .update(schema.stopSigns)
@@ -193,7 +214,7 @@ export async function deliverStopSign(env: Env, id: string): Promise<StopSignOut
     try {
       const to = env.STOP_SIGN_EMAIL_TO;
       if (!env.EMAIL || !to) throw new Error("email isn't set up yet (the EMAIL binding and STOP_SIGN_EMAIL_TO)");
-      const at = await localTime(env, row.createdAt);
+      const at = await localTime(env, row.createdAt, game.circleId);
       // Claimed before the send, like the post, so two deliveries at once send one email.
       const claimed = await d
         .update(schema.stopSigns)
@@ -236,10 +257,11 @@ export async function deliverStopSign(env: Env, id: string): Promise<StopSignOut
     try {
       const to =
         (row.gameKind === "campaign" ? await runnerOf(env, { campaignId: row.gameId }) : undefined) ??
-        (await adminUser(env));
+        (await adminUser(env, game.circleId));
       if (to && to !== row.userId) {
         await dmOnce(env, {
           to,
+          circleId: game.circleId,
           targetId: `stop-sign:${id}`,
           label: "dm",
           payload: {
@@ -293,14 +315,24 @@ async function gameNamed(env: Env, kind: GameKind, id: string): Promise<Omit<Gam
   const d = db(env);
   if (kind === "campaign") {
     const row = await d.select().from(schema.campaigns).where(eq(schema.campaigns.id, id)).get();
-    return { name: row?.name ?? id, staging: row?.staging === 1, channelId: row?.discordChannelId ?? null };
+    return {
+      name: row?.name ?? id,
+      staging: row?.staging === 1,
+      channelId: row?.discordChannelId ?? null,
+      circleId: row ? circleOf(row) : FIRST_CIRCLE_ID,
+    };
   }
   const row = await d.select().from(schema.games).where(eq(schema.games.id, id)).get();
-  return { name: row?.name ?? id, staging: row?.staging === 1, channelId: null };
+  return {
+    name: row?.name ?? id,
+    staging: row?.staging === 1,
+    channelId: null,
+    circleId: row ? circleOf(row) : FIRST_CIRCLE_ID,
+  };
 }
 
-async function localTime(env: Env, seconds: number): Promise<string> {
-  const timeZone = (await getSetting<string>(env, SETTING_KEYS.timezone)) ?? "America/New_York";
+async function localTime(env: Env, seconds: number, circleId: string): Promise<string> {
+  const timeZone = (await getSetting<string>(env, SETTING_KEYS.timezone, circleId)) ?? "America/New_York";
   return new Date(seconds * 1000).toLocaleString("en-US", {
     timeZone,
     weekday: "short",
@@ -357,10 +389,11 @@ export const SUGGESTION_JOB = "suggestion.notify";
 export async function notifySuggestion(env: Env, id: string): Promise<void> {
   const row = await db(env).select().from(schema.suggestions).where(eq(schema.suggestions.id, id)).get();
   if (!row) return;
+  const { name, circleId } = await gameNamed(env, row.gameKind, row.gameId);
   const to =
-    (row.gameKind === "campaign" ? await runnerOf(env, { campaignId: row.gameId }) : undefined) ?? (await adminUser(env));
+    (row.gameKind === "campaign" ? await runnerOf(env, { campaignId: row.gameId }) : undefined) ??
+    (await adminUser(env, circleId));
   if (!to) return;
-  const { name } = await gameNamed(env, row.gameKind, row.gameId);
   const author = row.authorUserId
     ? await db(env).select().from(schema.users).where(eq(schema.users.discordId, row.authorUserId)).get()
     : undefined;
@@ -371,6 +404,7 @@ export async function notifySuggestion(env: Env, id: string): Promise<void> {
     .join("\n");
   await dmOnce(env, {
     to,
+    circleId,
     targetId: `suggestion:${id}`,
     label: "dm",
     payload: {

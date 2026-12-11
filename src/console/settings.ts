@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { FIRST_CIRCLE_ID } from "../circles/index.ts";
+import { FIRST_CIRCLE_ID, HOME_CIRCLE } from "../circles/index.ts";
 import { SETTING_DEFAULTS, SETTING_KEYS, getSetting, settingWrites } from "../db/settings.ts";
 
 /**
@@ -173,11 +173,12 @@ const FIELDS: Omit<SettingField, "value" | "fallback">[] = [
 
 const BY_KEY = new Map(FIELDS.map((field) => [field.key, field]));
 
+/** The console's Settings page: `HOME_CIRCLE`'s, until the dashboard has one per circle. */
 export async function settingsView(env: Env): Promise<SettingField[]> {
   return Promise.all(
     FIELDS.map(async (field) => ({
       ...field,
-      value: await getSetting(env, field.key),
+      value: await getSetting(env, field.key, HOME_CIRCLE),
       fallback: (SETTING_DEFAULTS as Record<string, unknown>)[field.key] ?? null,
     })),
   );
@@ -204,11 +205,11 @@ export async function putSetting(
   }
 
   const parsed = parse(field, value);
-  const before = await getSetting(env, key);
+  const before = await getSetting(env, key, HOME_CIRCLE);
 
   const d = db(env);
   await d.batch([
-    ...settingWrites(env, key, parsed),
+    ...settingWrites(env, key, parsed, HOME_CIRCLE),
     d.insert(schema.auditLog).values({
       id: crypto.randomUUID(),
       actorUserId: actor,

@@ -34,11 +34,13 @@ export async function jeopardyJob(
   env: Env,
   sessionId: string,
   startsAt: number,
+  circleId: string,
 ): Promise<ArmedJob> {
   const leadHours = await settingOr(
     env,
     SETTING_KEYS.jeopardyLeadHours,
     SETTING_DEFAULTS["jeopardy.lead_hours"],
+    circleId,
   );
   return {
     id: `${JEOPARDY_JOB}:${sessionId}`,
@@ -52,10 +54,11 @@ export async function armJeopardyCheck(
   env: Env,
   sessionId: string,
   startsAt: number,
+  circleId: string,
 ): Promise<void> {
   // A moved session is a moved check: pending again, at the new time, with the
   // old failure forgotten.
-  await rearm(db(env), [await jeopardyJob(env, sessionId, startsAt)]);
+  await rearm(db(env), [await jeopardyJob(env, sessionId, startsAt, circleId)]);
 }
 
 export type JeopardyOutcome = "confirmed" | "in-jeopardy" | "no-quorum-set" | "not-waiting";

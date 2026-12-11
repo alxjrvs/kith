@@ -9,6 +9,7 @@ import { forgetOrganisers } from "../src/http/hub.ts";
 import { STOP_SIGN_JOB, retryStopSign } from "../src/hub/safety.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { fakeDiscord } from "./discord.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The stop sign and the suggestion box on a game's home base: the stop sign
@@ -98,10 +99,10 @@ beforeEach(async () => {
   for (const table of ["stop_signs", "suggestions", "audit_log", "jobs", "campaigns", "games", "discord_tokens", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
-  await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1");
-  await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.schedulingChannelId, "sched-1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.stagingChannelId, "staging-1", FIRST_CIRCLE_ID);
 
   await person("1001", "Ada");
   await person("1003", "Rowan");
@@ -340,7 +341,7 @@ describe("the GM hears it by DM", () => {
   });
 
   it("sends a board game's suggestion to Kith's admin", async () => {
-    await setSetting(env, SETTING_KEYS.adminUserId, "1003");
+    await setSetting(env, SETTING_KEYS.adminUserId, "1003", FIRST_CIRCLE_ID);
     await call("POST", "/api/hub/homes/arcs/suggestions", await as("1001"), { body: "Try the campaign mode", anonymous: false });
     await drainJobs(testEnv());
 

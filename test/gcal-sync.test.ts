@@ -2,7 +2,7 @@ import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { SETTING_KEYS, getSetting, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, getGlobalSetting, setGlobalSetting } from "../src/db/settings.ts";
 import { clearTokenCache } from "../src/google/calendar.ts";
 import { listCalendar, runSync } from "../src/google/sync.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
@@ -103,11 +103,11 @@ describe("paging", () => {
 
     // A cursor stored mid-pagination would skip everything on the pages not yet
     // read, and nothing would ever notice.
-    expect(await getSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-final");
+    expect(await getGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-final");
   });
 
   it("sends the cursor it holds on the next run", async () => {
-    await setSetting(syncEnv(), SETTING_KEYS.googleSyncToken, "cursor-held");
+    await setGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken, "cursor-held");
     reply({ items: [], nextSyncToken: "cursor-next" });
 
     await listCalendar(syncEnv());
@@ -122,7 +122,7 @@ describe("paging", () => {
 
     expect(urls[0]).not.toContain("syncToken=");
     expect(listing.full).toBe(true);
-    expect(await getSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-first");
+    expect(await getGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-first");
   });
 });
 
@@ -158,7 +158,7 @@ describe("the parameters it must never send", () => {
 
 describe("a cursor Google has expired", () => {
   it("clears it and re-lists from scratch in the same call", async () => {
-    await setSetting(syncEnv(), SETTING_KEYS.googleSyncToken, "stale");
+    await setGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken, "stale");
     reply({ error: "gone" }, 410);
     reply({ items: [event("a"), event("b")], nextSyncToken: "cursor-fresh" });
 
@@ -170,7 +170,7 @@ describe("a cursor Google has expired", () => {
     expect(listing.events.map((e) => e.id)).toEqual(["a", "b"]);
     expect(listing.full).toBe(true);
     expect(urls[1]).not.toContain("syncToken=");
-    expect(await getSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-fresh");
+    expect(await getGlobalSetting(syncEnv(), SETTING_KEYS.googleSyncToken)).toBe("cursor-fresh");
   });
 
   it("lets any other refusal through", async () => {

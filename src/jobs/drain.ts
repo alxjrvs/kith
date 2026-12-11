@@ -34,7 +34,7 @@ import {
   playAfterAssume,
 } from "../game-days/lifecycle.ts";
 import { postDayNoticeOnce, promotedNotice } from "../game-days/notice.ts";
-import { loadProjectionTarget } from "../projection/target.ts";
+import { loadProjectionTarget, targetCircle } from "../projection/target.ts";
 import { dmOnce, runnerOf } from "../discord/admin-dm.ts";
 import { ASK_JOB, CHECK_JOB, WATCH_JOB, atTheDoor, postAsk, watchForJoin } from "../hub/server-door.ts";
 import { CONFIRM_JOB, TELL_JOB, confirmClaimsNow, tellAboutClaim } from "../hub/interest-claims.ts";
@@ -144,7 +144,7 @@ async function runJob(job: typeof schema.jobs.$inferSelect, env: Env): Promise<v
        */
       const target = await loadProjectionTarget(env, sessionId);
       if (target && isDayOf(target)) {
-        await armDayOf(env, sessionId, target.session.startsAt);
+        await armDayOf(env, sessionId, target.session.startsAt, targetCircle(target));
         return;
       }
 
@@ -385,6 +385,7 @@ async function runJob(job: typeof schema.jobs.$inferSelect, env: Env): Promise<v
             targetId: sessionId,
             label: "correction:dm",
             payload: correction,
+            circleId: targetCircle(target),
           });
           if (sent.outcome !== "closed") return;
         }

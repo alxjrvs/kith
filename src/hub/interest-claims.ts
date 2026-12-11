@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { circleOfCampaign, circleOfGameDay } from "../circles/index.ts";
 import { requireGuildId } from "../db/settings.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { searchGuildMembers } from "../discord/rest.ts";
@@ -193,10 +194,10 @@ export async function confirmClaimsNow(env: Env, userId: string): Promise<number
   return confirmed;
 }
 
-/** Exactly that username, in the Kith server, if Discord will say. */
-async function memberNamed(env: Env, username: string): Promise<InteractionUser | undefined> {
+/** Exactly that username, in the circle's server, if Discord will say. */
+async function memberNamed(env: Env, username: string, circleId: string): Promise<InteractionUser | undefined> {
   try {
-    const guildId = await requireGuildId(env);
+    const guildId = await requireGuildId(env, circleId);
     const found = await throughGovernor(env, guildId, () => searchGuildMembers(env, guildId, username));
     const match = found.find((m) => m.user.username.toLowerCase() === username);
     return match
@@ -235,7 +236,11 @@ export async function tellAboutClaim(env: Env, claimId: string): Promise<void> {
 
   const name = escapeMarkdown(await targetName(env, claim.targetType, claim.targetId));
   const handle = `@${escapeMarkdown(claim.username)}`;
-  const member = await memberNamed(env, claim.username);
+  const circleId =
+    claim.targetType === "campaign_forming"
+      ? await circleOfCampaign(env, claim.targetId)
+      : await circleOfGameDay(env, claim.targetId);
+  const member = await memberNamed(env, claim.username, circleId);
   const lines = [
     `Someone says they're **${handle}** on Discord and is Interested in **${name}**. They didn't finish signing in, so it isn't confirmed: no seat, no role.`,
     member
@@ -244,11 +249,12 @@ export async function tellAboutClaim(env: Env, claimId: string): Promise<void> {
   ];
 
   const runner = await runnerOf(env, claim.targetType === "campaign_forming" ? { campaignId: claim.targetId } : { gameDayId: claim.targetId });
-  const recipients = new Set([runner, await adminUser(env)].filter((id): id is string => Boolean(id)));
+  const recipients = new Set([runner, await adminUser(env, circleId)].filter((id): id is string => Boolean(id)));
   if (recipients.size === 0) console.warn("interest: nobody to tell about claim", claimId);
   for (const to of recipients) {
     const sent = await dmOnce(env, {
       to,
+      circleId,
       targetId: `interest-claim:${claimId}`,
       label: `tell:${to}`,
       payload: { content: lines.join("\n\n"), components: [], allowed_mentions: { parse: [], roles: [] } },

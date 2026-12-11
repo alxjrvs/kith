@@ -6,6 +6,7 @@ import { createApp } from "../src/http/app.ts";
 import { SESSION_COOKIE, issueSession } from "../src/console/cookies.ts";
 import { agendaBetween, windowAround } from "../src/console/agenda.ts";
 import { upcomingWithTotal } from "../src/commands/upcoming.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * One query behind two agendas.
@@ -115,8 +116,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await person("1001");
   await db(env)
     .insert(schema.discordTokens)
@@ -374,7 +375,7 @@ describe("grouping by day", () => {
   });
 
   it("takes the zone from settings, not from the server", async () => {
-    await setSetting(env, SETTING_KEYS.timezone, "Pacific/Auckland");
+    await setSetting(env, SETTING_KEYS.timezone, "Pacific/Auckland", FIRST_CIRCLE_ID);
     await campaign("umbra");
     const at = Date.parse("2037-11-07T23:30:00Z") / 1000;
     await session("s", "umbra", at);

@@ -8,6 +8,7 @@ import { SESSION_COOKIE, issueSession } from "../src/console/cookies.ts";
 import { gameDayPage } from "../src/console/game-day.ts";
 import { sessionIdFor } from "../src/game-days/lifecycle.ts";
 import { claimSeat, withdraw } from "../src/game-days/signups.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The game day's page.
@@ -144,8 +145,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
     .values({

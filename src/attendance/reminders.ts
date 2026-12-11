@@ -9,7 +9,7 @@ import { tryDm } from "./dm.ts";
 import { postNoticeOnce } from "./notice.ts";
 import { claim, record } from "../projection/publications.ts";
 import { remindDm, remindInThread } from "./render.ts";
-import type { ProjectionTarget } from "../projection/target.ts";
+import { targetCircle, type ProjectionTarget } from "../projection/target.ts";
 
 /**
  * The ladder. Three nudges before a session, at hours taken from `settings`.
@@ -33,11 +33,13 @@ export async function reminderJobs(
   env: Env,
   sessionId: string,
   startsAt: number,
+  circleId: string,
 ): Promise<ArmedJob[]> {
   const steps = await settingOr<number[]>(
     env,
     SETTING_KEYS.reminderStepsHours,
     SETTING_DEFAULTS["reminder.steps_hours"] as unknown as number[],
+    circleId,
   );
 
   return steps.map((hours) => ({
@@ -52,10 +54,11 @@ export async function armReminders(
   env: Env,
   sessionId: string,
   startsAt: number,
+  circleId: string,
 ): Promise<void> {
   // A moved session moves its whole ladder, for the same reason the jeopardy
   // check moves: a nudge at the old T-24h is a nudge on the wrong day.
-  await rearm(db(env), await reminderJobs(env, sessionId, startsAt));
+  await rearm(db(env), await reminderJobs(env, sessionId, startsAt, circleId));
 }
 
 export interface ReminderOutcome {
@@ -134,7 +137,7 @@ export async function sendReminder(
     // telling somebody who has left the table that pressing Out is all they need
     // to do would be pointing them at a button that writes nothing.
     const theirs = row.onRoster ? rule : "quorum";
-    const outcome = await tryDm(env, row.userId, remindDm(target, hours, theirs)).catch((error) => {
+    const outcome = await tryDm(env, row.userId, remindDm(target, hours, theirs), targetCircle(target)).catch((error) => {
       console.error("reminder DM failed", session.id, row.userId, error);
       return "closed" as const;
     });

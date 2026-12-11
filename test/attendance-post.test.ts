@@ -9,6 +9,7 @@ import { postAttendancePost } from "../src/attendance/post.ts";
 import { attendanceRows } from "../src/attendance/rows.ts";
 import { renderSignupPost, type AttendanceRow } from "../src/attendance/render.ts";
 import { loadProjectionTarget, type ProjectionTarget } from "../src/projection/target.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 const realFetch = globalThis.fetch;
 let posts: { path: string; body: Record<string, unknown> }[] = [];
@@ -72,7 +73,7 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM campaigns").run();
   await env.DB.prepare("DELETE FROM users").run();
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await seed();
 });
 
@@ -194,7 +195,7 @@ describe("posting it", () => {
 
   it("falls back to the scheduling channel when the campaign has none", async () => {
     await env.DB.prepare("UPDATE campaigns SET discord_channel_id = NULL").run();
-    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-fallback");
+    await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-fallback", FIRST_CIRCLE_ID);
 
     await postAttendancePost(env, SESSION_ID);
     expect(posts[0]?.path).toBe("/channels/chan-fallback/messages");

@@ -7,6 +7,7 @@ import { InteractionType } from "../src/discord/types.ts";
 import { fakeDiscord } from "./discord.ts";
 import { openPollFromConsole } from "../src/console/polls.ts";
 import { FIND_A_DAY } from "../src/discord/interactions.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * A poll with no target — date-finding for the whole server. The rule under test
@@ -40,7 +41,7 @@ function autocomplete(roles: string[]) {
     type: InteractionType.APPLICATION_COMMAND_AUTOCOMPLETE,
     data: { name: "reschedule", options: [{ name: "event", value: "", focused: true }] },
     member: { user: { id: "ada", username: "ada", global_name: null }, roles },
-    guild_id: "g",
+    guild_id: "g1",
   });
 }
 
@@ -64,10 +65,10 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.timezone, "Europe/London");
-  await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await person("ada");
 });
 
@@ -208,13 +209,28 @@ describe("the two ways in", () => {
     expect(await values(withRole)).toContain(FIND_A_DAY);
   });
 
+  it("gives no organiser powers in a server Kith has no circle for", async () => {
+    const res = await app.fetch(
+      await discord.request({
+        type: InteractionType.APPLICATION_COMMAND,
+        data: { name: "reschedule", options: [{ name: "event", value: FIND_A_DAY }] },
+        member: { user: { id: "ada", username: "ada", global_name: null }, roles: [ORGANISER_ROLE] },
+        guild_id: "somebody-elses-server",
+      }),
+      discord.env(env),
+    );
+    expect(((await res.json()) as { data: { content: string } }).data.content).toContain(
+      "Only an organiser",
+    );
+  });
+
   it("checks the role again when somebody types the sentinel", async () => {
     const res = await app.fetch(
       await discord.request({
         type: InteractionType.APPLICATION_COMMAND,
         data: { name: "reschedule", options: [{ name: "event", value: FIND_A_DAY }] },
         member: { user: { id: "ada", username: "ada", global_name: null }, roles: [] },
-        guild_id: "g",
+        guild_id: "g1",
       }),
       discord.env(env),
     );
@@ -232,7 +248,7 @@ describe("the two ways in", () => {
         type: InteractionType.APPLICATION_COMMAND,
         data: { name: "reschedule", options: [{ name: "event", value: FIND_A_DAY }] },
         member: { user: { id: "ada", username: "ada", global_name: null }, roles: [ORGANISER_ROLE] },
-        guild_id: "g",
+        guild_id: "g1",
       }),
       discord.env(env),
     );

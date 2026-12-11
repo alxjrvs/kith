@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
+import { circleOf } from "../circles/index.ts";
 import type { Visibility } from "../db/schema.ts";
 import { capacityOf, signupsForDay } from "../game-days/signups.ts";
 import { personFrom, type Person } from "./people.ts";
@@ -190,7 +191,7 @@ async function campaignListing(
     where: campaign.locationType === "voice" ? "voice" : null,
     mine: mineClaim ? (mineClaim.state as Listing["mine"]) : null,
     held,
-    channelUrl: mineClaim && !held ? await channelLink(env, campaign.discordChannelId) : null,
+    channelUrl: mineClaim && !held ? await channelLink(env, campaign.discordChannelId, circleOf(campaign)) : null,
   };
 }
 

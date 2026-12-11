@@ -7,6 +7,7 @@ import { seedStatements } from "../src/db/seed-sql.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { renderAttendancePost, type AttendanceRow } from "../src/attendance/render.ts";
 import { quorumLine, quorumOf } from "../src/attendance/quorum.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Does it run. The question the whole phase is named after, and the one thing a
@@ -94,7 +95,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }

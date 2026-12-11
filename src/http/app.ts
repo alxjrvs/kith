@@ -72,6 +72,7 @@ import {
   removeMember,
   rosterRows,
 } from "../campaigns/roster-write.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /** A same-origin path with one query parameter set. */
 function withQuery(path: string, key: string, value: string): string {
@@ -472,6 +473,7 @@ export function createApp() {
       c.env,
       SETTING_KEYS.timezone,
       SETTING_DEFAULTS[SETTING_KEYS.timezone],
+      HOME_CIRCLE,
     );
 
     return c.json(await agendaBetween(c.env, from, to, asOf, timeZone));

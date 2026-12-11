@@ -8,7 +8,7 @@ import { encodeCustomId } from "../discord/custom-id.ts";
 import { escapeMarkdown } from "../discord/markdown.ts";
 import { ButtonStyle, ComponentType } from "../discord/types.ts";
 import { claim, find, forget, record, release } from "../projection/publications.ts";
-import { loadProjectionTarget, sessionTitle, type ProjectionTarget } from "../projection/target.ts";
+import { loadProjectionTarget, sessionTitle, targetCircle, type ProjectionTarget } from "../projection/target.ts";
 import { attendanceRows } from "../attendance/rows.ts";
 import { quorumOf } from "../attendance/quorum.ts";
 import { gmOf } from "../campaigns/roster.ts";
@@ -112,12 +112,13 @@ export async function askTheGm(env: Env, sessionId: string, by?: string): Promis
   if (verdict.rule !== "unanimous" || verdict.vetoes.length === 0) return "no-veto";
 
   const ref = gmAskRef(sessionId, target.session.startsAt);
-  const guildId = await requireGuildId(env);
+  const circleId = targetCircle(target);
+  const guildId = await requireGuildId(env, circleId);
   const { mine } = await claim(env, ref);
   if (!mine) return "already-asked";
 
   // The GM, or Kith's admin for a campaign with no GM on its roster.
-  const gm = (await gmOf(env, target.campaign.id)) ?? (await adminUser(env));
+  const gm = (await gmOf(env, target.campaign.id)) ?? (await adminUser(env, circleId));
   if (!gm) return pollWithoutAsking(env, ref, sessionId, by ?? verdict.vetoes[0], "no-gm");
 
   const out = new Set(verdict.vetoes);
@@ -137,8 +138,8 @@ export async function askTheGm(env: Env, sessionId: string, by?: string): Promis
     // instead, naming them; never in front of the table. The buttons answer to
     // the GM alone either way.
     const channelId =
-      (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId)) ??
-      (await getSetting<string>(env, SETTING_KEYS.stagingChannelId));
+      (await getSetting<string>(env, SETTING_KEYS.approvalsChannelId, circleId)) ??
+      (await getSetting<string>(env, SETTING_KEYS.stagingChannelId, circleId));
     if (!channelId) return pollWithoutAsking(env, ref, sessionId, by ?? verdict.vetoes[0], "nowhere");
     try {
       messageId = (
@@ -277,7 +278,7 @@ export async function decide(
 ): Promise<DecisionResult> {
   const target = await loadProjectionTarget(env, sessionId);
   if (!target?.campaign) return { outcome: "gone" };
-  const answers = [await gmOf(env, target.campaign.id), await adminUser(env)];
+  const answers = [await gmOf(env, target.campaign.id), await adminUser(env, targetCircle(target))];
   if (!answers.includes(actorId)) return { outcome: "not-gm" };
 
   const { session } = target;
@@ -300,7 +301,7 @@ export async function decide(
   // The same refusals `openRescheduleFor` would give, asked now so the GM is
   // told the truth rather than promised a poll that never comes.
   if (session.state === "LOCKED") return { outcome: "locked" };
-  const timezone = await settingOr(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone);
+  const timezone = await settingOr(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone, targetCircle(target));
   if (proposalsFor(session, { timezone, now: new Date() }).length === 0) return { outcome: "no-dates" };
 
   const open = await db(env)

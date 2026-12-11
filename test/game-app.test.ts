@@ -8,6 +8,7 @@ import { forgetOrganisers } from "../src/http/hub.ts";
 import { resetCmsCache } from "../src/cms/client.ts";
 import { mediaKeyOf } from "../src/hub/game-app.ts";
 import { describe as describeGame } from "../src/hub/social-card.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Each game as its own installable app (src/hub/game-app.ts). What matters:
@@ -81,8 +82,8 @@ beforeEach(async () => {
   for (const table of ["campaign_members", "campaigns", "games", "discord_tokens", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   for (const [id, name] of [["1001", "Ada"], ["1003", "Rowan"]] as const) {
     await db(env).insert(schema.users).values({ discordId: id, username: name, globalName: name, feedToken: `t-${id}` });
     await db(env).insert(schema.discordTokens).values({ userId: id, accessToken: "at", refreshToken: "rt", expiresAt: Math.floor(Date.now() / 1000) + 86_400 });

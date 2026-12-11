@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { SETTING_KEYS, requireGuildId } from "../db/settings.ts";
+import { circleOf } from "../circles/index.ts";
 import { throughGovernor } from "../discord/governor.ts";
 import { asDiscordFailure, postMessage } from "../discord/rest.ts";
 import { claim, record, recordFailure, release } from "../projection/publications.ts";
@@ -49,7 +50,7 @@ export async function postPollPost(env: Env, pollId: string): Promise<string | u
   const view = await pollView(env, pollId, new Date());
   if (!view) return undefined;
   const payload = renderPollPost(view);
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleOf(poll));
 
   const { mine, publication } = await claim(env, ref, channelId);
 
@@ -130,7 +131,7 @@ export async function postCloseNotice(env: Env, pollId: string): Promise<string 
   const view = await pollView(env, pollId, new Date());
   if (!view) return undefined;
   const payload = pollClosedNotice(view);
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleOf(poll));
 
   const { mine, publication } = await claim(env, ref, poll.discordChannelId);
   if (!mine) return publication.remoteId ?? undefined;
@@ -167,7 +168,7 @@ export async function announceGameDay(env: Env, gameDayId: string): Promise<stri
   if (!day) return undefined;
 
   const staging = await isStagingParent(env, { gameId: day.gameId });
-  const channelId = await schedulingChannel(env, staging);
+  const channelId = await schedulingChannel(env, staging, circleOf(day));
   if (!channelId) {
     const key = staging ? SETTING_KEYS.stagingChannelId : SETTING_KEYS.schedulingChannelId;
     throw new Error(`setting ${key} is not seeded — there is nowhere to announce`);
@@ -181,7 +182,7 @@ export async function announceGameDay(env: Env, gameDayId: string): Promise<stri
   } as const;
 
   const payload = gameDayAnnouncement(day);
-  const guildId = await requireGuildId(env);
+  const guildId = await requireGuildId(env, circleOf(day));
 
   const { mine, publication } = await claim(env, ref, channelId);
   if (!mine) return publication.remoteId ?? undefined;

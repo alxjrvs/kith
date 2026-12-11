@@ -7,6 +7,7 @@ import { mintId } from "../src/db/ids.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { find } from "../src/projection/publications.ts";
 import { postPollPost } from "../src/polls/post.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Sent once, from a job. Two posts means two live selects, and the answers split
@@ -86,7 +87,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.campaigns)
     .values({ id: "age-of-umbra", name: "Age of Umbra", kind: "run", state: "RUNNING" });
@@ -138,7 +139,7 @@ describe("the job", () => {
   });
 
   it("takes the channel from the poll, not from a constant", async () => {
-    await setSetting(env, SETTING_KEYS.schedulingChannelId, "the-wrong-channel");
+    await setSetting(env, SETTING_KEYS.schedulingChannelId, "the-wrong-channel", FIRST_CIRCLE_ID);
     await poll({ discordChannelId: "chan-other" });
     await armPost();
 

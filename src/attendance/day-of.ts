@@ -38,22 +38,28 @@ export function dayOfInstant(startsAt: number, timeZone: string, hour: number): 
   return morning < startsAt ? morning : startsAt - 3600;
 }
 
-export async function dayOfAt(env: Env, startsAt: number): Promise<number> {
-  const timeZone = await settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone);
+export async function dayOfAt(env: Env, startsAt: number, circleId: string): Promise<number> {
+  const timeZone = await settingOr<string>(env, SETTING_KEYS.timezone, SETTING_DEFAULTS.timezone, circleId);
   const hour = await settingOr<number>(
     env,
     SETTING_KEYS.dayOfHour,
     SETTING_DEFAULTS[SETTING_KEYS.dayOfHour],
+    circleId,
   );
   return dayOfInstant(startsAt, timeZone, hour);
 }
 
-export async function dayOfJob(env: Env, sessionId: string, startsAt: number): Promise<ArmedJob> {
+export async function dayOfJob(
+  env: Env,
+  sessionId: string,
+  startsAt: number,
+  circleId: string,
+): Promise<ArmedJob> {
   return {
     id: `${DAY_OF_JOB}:${sessionId}`,
     kind: DAY_OF_JOB,
     payload: { sessionId },
-    runAt: await dayOfAt(env, startsAt),
+    runAt: await dayOfAt(env, startsAt, circleId),
   };
 }
 
@@ -61,6 +67,6 @@ export async function dayOfJob(env: Env, sessionId: string, startsAt: number): P
  * Re-armed rather than written once, like every job whose time moves with its
  * session: a reminder for the old day is a reminder on the wrong day.
  */
-export async function armDayOf(env: Env, sessionId: string, startsAt: number): Promise<void> {
-  await rearm(db(env), [await dayOfJob(env, sessionId, startsAt)]);
+export async function armDayOf(env: Env, sessionId: string, startsAt: number, circleId: string): Promise<void> {
+  await rearm(db(env), [await dayOfJob(env, sessionId, startsAt, circleId)]);
 }

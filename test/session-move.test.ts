@@ -11,6 +11,7 @@ import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { isLapsedEvent } from "../src/discord/rest.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * The date moves, and the two projections that show it follow. The Discord event
@@ -143,7 +144,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {

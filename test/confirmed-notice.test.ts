@@ -11,6 +11,7 @@ import { loadProjectionTarget } from "../src/projection/target.ts";
 import { postNoticeOnce } from "../src/attendance/notice.ts";
 import { confirmedNotice } from "../src/attendance/render.ts";
 import { resetSettings } from "./reset-settings.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * "Anything changing from outside posts a new notice rather than mutating an old
@@ -79,7 +80,7 @@ beforeEach(async () => {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await resetSettings();
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }
@@ -232,7 +233,7 @@ describe("the crossing arms it", () => {
 
 describe("what must not burn the claim", () => {
   it("does not take one when the guild id has never been seeded", async () => {
-    await clearSetting(env, SETTING_KEYS.guildId);
+    await clearSetting(env, SETTING_KEYS.guildId, FIRST_CIRCLE_ID);
 
     await expect(
       postNoticeOnce(env, await target(), "confirmed", confirmedNotice(await target())),

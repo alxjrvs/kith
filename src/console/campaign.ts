@@ -15,6 +15,7 @@ import {
 import type { CampaignState } from "../campaigns/lifecycle.ts";
 import { agendaBetween, windowAround, type AgendaRow } from "./agenda.ts";
 import { syncStateOf, type SyncState } from "./session-detail.ts";
+import { circleOf } from "../circles/index.ts";
 
 /**
  * One campaign, as the console shows it: the *plan*.
@@ -112,11 +113,13 @@ export async function campaignPage(
   if (!row) return undefined;
 
   const { campaign } = row;
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
+  const circleId = circleOf(campaign);
+  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, circleId);
   const timeZone = await settingOr<string>(
     env,
     SETTING_KEYS.timezone,
     SETTING_DEFAULTS[SETTING_KEYS.timezone],
+    circleId,
   );
 
   const cadence: Cadence = {

@@ -9,6 +9,7 @@ import { campaignPage } from "../src/console/campaign.ts";
 import { campaignHistory } from "../src/console/campaign-history.ts";
 import { campaignPolls } from "../src/console/campaign-polls.ts";
 import { rosterOf } from "../src/campaigns/roster.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Entering a campaign and moving it through its lifecycle.
@@ -95,8 +96,8 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await db(env).insert(schema.users).values({ discordId: "1001", username: "ada", feedToken: "t" });
   // Against the real clock rather than `NOW`. `sessionFrom` compares this to the
   // clock it is actually running on, so an expiry anchored to a frozen date is a

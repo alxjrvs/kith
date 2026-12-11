@@ -10,6 +10,7 @@ import { renderAttendancePost, type AttendanceRow } from "../src/attendance/rend
 import { drainJobs } from "../src/jobs/drain.ts";
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * A running campaign's sessions take no signups: the morning of, its channel
@@ -54,8 +55,8 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
-  await setSetting(env, SETTING_KEYS.timezone, "America/New_York");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
+  await setSetting(env, SETTING_KEYS.timezone, "America/New_York", FIRST_CIRCLE_ID);
 });
 
 afterEach(() => {
@@ -202,7 +203,7 @@ describe("the clock", () => {
   });
 
   it("arms the reminder for sessions materialised before it existed", async () => {
-    await setSetting(env, SETTING_KEYS.horizonSessions, 1);
+    await setSetting(env, SETTING_KEYS.horizonSessions, 1, FIRST_CIRCLE_ID);
     const startsAt = Math.floor(Date.now() / 1000) + 3 * DAY;
     await seed(startsAt);
     await db(env)
@@ -217,7 +218,7 @@ describe("the clock", () => {
   });
 
   it("moves a pending reminder to a new reminder hour, and leaves a sent one alone", async () => {
-    await setSetting(env, SETTING_KEYS.horizonSessions, 1);
+    await setSetting(env, SETTING_KEYS.horizonSessions, 1, FIRST_CIRCLE_ID);
     const startsAt = Math.floor(Date.now() / 1000) + 3 * DAY;
     await seed(startsAt);
     await db(env)
@@ -226,18 +227,18 @@ describe("the clock", () => {
       .where(eq(schema.campaigns.id, "age-of-umbra"));
     const id = `session.day-of:${SESSION_ID}`;
 
-    await setSetting(env, SETTING_KEYS.dayOfHour, 9);
+    await setSetting(env, SETTING_KEYS.dayOfHour, 9, FIRST_CIRCLE_ID);
     await materialiseHorizon(env, new Date());
     const atNine = (await job(id))!.runAt;
 
-    await setSetting(env, SETTING_KEYS.dayOfHour, 8);
+    await setSetting(env, SETTING_KEYS.dayOfHour, 8, FIRST_CIRCLE_ID);
     await materialiseHorizon(env, new Date());
     const moved = (await job(id))!.runAt;
     expect(atNine).toBe(dayOfInstant(startsAt, "America/New_York", 9));
     expect(moved).toBe(dayOfInstant(startsAt, "America/New_York", 8));
 
     await db(env).update(schema.jobs).set({ state: "done" }).where(eq(schema.jobs.id, id));
-    await setSetting(env, SETTING_KEYS.dayOfHour, 10);
+    await setSetting(env, SETTING_KEYS.dayOfHour, 10, FIRST_CIRCLE_ID);
     await materialiseHorizon(env, new Date());
     expect(await job(id)).toMatchObject({ state: "done", runAt: moved });
   });

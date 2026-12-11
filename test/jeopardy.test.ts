@@ -9,6 +9,7 @@ import { drainJobs } from "../src/jobs/drain.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { armJeopardyCheck, checkJeopardy } from "../src/attendance/jeopardy.ts";
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
+import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
 
 /**
  * Does it *still* run. The state half: what the clock writes a day out, and
@@ -110,7 +111,7 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  await setSetting(env, SETTING_KEYS.guildId, "g1");
+  await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
   }
@@ -124,7 +125,7 @@ afterEach(() => {
 
 describe("arming the check", () => {
   it("puts it a day before the session, by default", async () => {
-    await armJeopardyCheck(env, SESSION_ID, STARTS_AT);
+    await armJeopardyCheck(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
 
     expect(await checkJob()).toMatchObject({
       kind: "jeopardy.check",
@@ -134,17 +135,17 @@ describe("arming the check", () => {
   });
 
   it("takes the lead time from settings", async () => {
-    await setSetting(env, SETTING_KEYS.jeopardyLeadHours, 48);
-    await armJeopardyCheck(env, SESSION_ID, STARTS_AT);
+    await setSetting(env, SETTING_KEYS.jeopardyLeadHours, 48, FIRST_CIRCLE_ID);
+    await armJeopardyCheck(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
 
     expect((await checkJob())?.runAt).toBe(STARTS_AT - 48 * 3600);
   });
 
   it("moves with the session rather than making a second one", async () => {
-    await armJeopardyCheck(env, SESSION_ID, STARTS_AT);
+    await armJeopardyCheck(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
     const moved = STARTS_AT + 7 * 86_400;
 
-    await armJeopardyCheck(env, SESSION_ID, moved);
+    await armJeopardyCheck(env, SESSION_ID, moved, FIRST_CIRCLE_ID);
 
     // A check still pointing at the old time would fire a day after the wrong
     // day. Phase 4 moves sessions; this is what keeps up with it.
@@ -153,20 +154,20 @@ describe("arming the check", () => {
   });
 
   it("un-fails a check that failed before the session moved", async () => {
-    await armJeopardyCheck(env, SESSION_ID, STARTS_AT);
+    await armJeopardyCheck(env, SESSION_ID, STARTS_AT, FIRST_CIRCLE_ID);
     await db(env)
       .update(schema.jobs)
       .set({ state: "failed", attempts: 3, lastError: "something" })
       .where(eq(schema.jobs.id, `jeopardy.check:${SESSION_ID}`));
 
-    await armJeopardyCheck(env, SESSION_ID, STARTS_AT + 86_400);
+    await armJeopardyCheck(env, SESSION_ID, STARTS_AT + 86_400, FIRST_CIRCLE_ID);
 
     expect(await checkJob()).toMatchObject({ state: "pending", attempts: 0, lastError: null });
   });
 
   it("is not armed for a running campaign's sessions, which are asked on the day", async () => {
     await env.DB.prepare("DELETE FROM sessions").run();
-    await setSetting(env, SETTING_KEYS.horizonSessions, 2);
+    await setSetting(env, SETTING_KEYS.horizonSessions, 2, FIRST_CIRCLE_ID);
     await db(env)
       .update(schema.campaigns)
       .set({
@@ -221,7 +222,7 @@ describe("what the check writes", () => {
     await db(env)
       .insert(schema.attendance)
       .values({ sessionId: SESSION_ID, userId: "p-1", intent: "out" });
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await checkJeopardy(env, await target());
 
     // Marked, and then withdrawn before the notice went out. The notice keys on
@@ -245,7 +246,7 @@ describe("what the check writes", () => {
       .insert(schema.attendance)
       .values({ sessionId: SESSION_ID, userId: "p-1", intent: "out" });
 
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await drainJobs(env);
     // The check asks the GM, and the next drain sends the DM.
     await drainJobs(env);
@@ -259,7 +260,7 @@ describe("what the check writes", () => {
       .update(schema.sessions)
       .set({ startsAt: moved, endsAt: moved + 4 * 3600, state: "SCHEDULED" })
       .where(eq(schema.sessions.id, SESSION_ID));
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await drainJobs(env);
     await drainJobs(env);
 
@@ -332,7 +333,7 @@ describe("what the check writes", () => {
 describe("the drain", () => {
   it("runs the check when its time comes", async () => {
     await saidIn(1);
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
 
     await drainJobs(env);
 
@@ -341,7 +342,7 @@ describe("the drain", () => {
   });
 
   it("acks a check for a session that is gone", async () => {
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await env.DB.prepare("DELETE FROM sessions").run();
 
     await drainJobs(env);
@@ -356,7 +357,7 @@ describe("the notice", () => {
     await db(env)
       .insert(schema.attendance)
       .values({ sessionId: SESSION_ID, userId: "p-1", intent: "in" });
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
 
     await drainJobs(env);
 
@@ -371,7 +372,7 @@ describe("the notice", () => {
 
   it("mentions the roster and the people it named, and nothing else", async () => {
     await roster("gm-1", ["p-1"]);
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
 
     await drainJobs(env);
 
@@ -390,7 +391,7 @@ describe("the notice", () => {
   it("says nothing when the session is not in jeopardy", async () => {
     await roster("gm-1", ["p-1", "p-2"]);
     await saidIn(3);
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
 
     await drainJobs(env);
 
@@ -401,10 +402,10 @@ describe("the notice", () => {
 
   it("posts it once, however often the check runs", async () => {
     await roster("gm-1", ["p-1", "p-2"]);
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await drainJobs(env);
 
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await drainJobs(env);
 
     expect(posted).toHaveLength(1);
@@ -417,7 +418,7 @@ describe("the notice", () => {
     await db(env)
       .insert(schema.campaignMembers)
       .values({ campaignId: "age-of-umbra", userId: "p-1" });
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
 
     await drainJobs(env);
 
@@ -525,7 +526,7 @@ describe("the notice, once there is a roster", () => {
     await db(env)
       .insert(schema.attendance)
       .values({ sessionId: SESSION_ID, userId: by, intent: "out" });
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await drainJobs(env);
     await drainJobs(env);
     // Nothing reaches the table until the GM, asked by DM, chooses another date.
@@ -586,7 +587,7 @@ describe("the notice, once there is a roster", () => {
     await db(env)
       .insert(schema.attendance)
       .values({ sessionId: SESSION_ID, userId: "p-1", intent: "out" });
-    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600);
+    await armJeopardyCheck(env, SESSION_ID, Math.floor(Date.now() / 1000) + 3600, FIRST_CIRCLE_ID);
     await drainJobs(env);
     await drainJobs(env);
 
