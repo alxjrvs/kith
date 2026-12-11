@@ -3,6 +3,7 @@ import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { slugify } from "../db/seed-sql.ts";
 import { stagingIsSettled } from "../projection/staging.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /**
  * Creating and editing a campaign, with the audit row in the same batch as the
@@ -121,6 +122,8 @@ export async function createCampaign(
   await d.batch([
     d.insert(schema.campaigns).values({
       id,
+      // The console's circle: a campaign made there is `HOME_CIRCLE`'s.
+      circleId: HOME_CIRCLE,
       name: input.name,
       kind: input.kind,
       ...columns(input),

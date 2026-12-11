@@ -4,6 +4,7 @@ import { db, schema } from "../db/index.ts";
 import { mintFeedToken } from "../db/users.ts";
 import { InvalidCampaign } from "./write.ts";
 import { stagingIsSettled } from "../projection/staging.ts";
+import { HOME_CIRCLE, circleOf } from "../circles/index.ts";
 
 /**
  * The roster, edited from the console. Same shape as every other write here: the
@@ -201,6 +202,11 @@ export async function putGame(
     .from(schema.games)
     .where(eq(schema.games.id, gameId))
     .get();
+  // The console writes `HOME_CIRCLE`'s games. A slug another circle already
+  // holds is theirs: writing it would rename their game, not make a new one.
+  if (before && circleOf(before) !== HOME_CIRCLE) {
+    throw new InvalidGame("another circle already has a game by that name; give this one another name");
+  }
   if (
     before &&
     input.staging !== undefined &&
@@ -224,7 +230,9 @@ export async function putGame(
   await d.batch([
     d
       .insert(schema.games)
-      .values({ id: gameId, ...row })
+      // A game made in the console is `HOME_CIRCLE`'s. An edit keeps the
+      // circle it has: `row` carries none, so the update never moves it.
+      .values({ id: gameId, circleId: HOME_CIRCLE, ...row })
       .onConflictDoUpdate({
         target: schema.games.id,
         set: { ...row, updatedAt: sql`(unixepoch())` },

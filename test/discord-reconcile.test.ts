@@ -166,3 +166,61 @@ describe("the hourly Discord reconcile", () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe("with two circles", () => {
+  beforeEach(async () => {
+    await db(env).insert(schema.circles).values({ id: "second", name: "Second", slug: "second" }).onConflictDoNothing();
+    await setSetting(env, SETTING_KEYS.guildId, `second-${guilds}`, "second");
+  });
+
+  afterEach(async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE campaign_id IN (SELECT id FROM campaigns WHERE circle_id = 'second')"),
+      env.DB.prepare("DELETE FROM campaigns WHERE circle_id = 'second'"),
+      env.DB.prepare("DELETE FROM circle_settings WHERE circle_id = 'second'"),
+      env.DB.prepare("DELETE FROM circles WHERE id = 'second'"),
+    ]);
+  });
+
+  it("asks each server only about its own circle's sessions", async () => {
+    await campaign("first-run", "RUNNING");
+    await db(env).insert(schema.campaigns).values({ id: "second-run", name: "second-run", kind: "run", circleId: "second", state: "RUNNING" });
+    await session("f1", "first-run", 3);
+    await session("s1", "second-run", 3);
+    const asked: string[] = [];
+    const inner = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push(new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname);
+      return inner(input, init);
+    }) as typeof fetch;
+
+    await reconcileDiscordEvents(outboxEnv(), NOW);
+
+    expect(upserts()).toEqual(["f1", "s1"]);
+    expect(asked.some((p) => p.includes(`/guilds/rg${guilds}/`))).toBe(true);
+    expect(asked.some((p) => p.includes(`/guilds/second-${guilds}/`))).toBe(true);
+  });
+
+  it("takes down only the second circle's stray, in the second circle's server", async () => {
+    await db(env).insert(schema.campaigns).values({ id: "second-run", name: "second-run", kind: "run", circleId: "second", state: "HIATUS" });
+    await session("s-held", "second-run", 3, { discordEventId: "ev-second" });
+
+    await reconcileDiscordEvents(outboxEnv(), NOW);
+
+    expect(deletes()).toEqual(["s-held"]);
+  });
+
+  it("still reconciles the other server when one fails", async () => {
+    await campaign("first-run", "RUNNING");
+    await session("f1", "first-run", 3);
+    const inner = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname;
+      if (path.includes(`/guilds/second-${guilds}/`)) return new Response("{}", { status: 403 });
+      return inner(input, init);
+    }) as typeof fetch;
+
+    await expect(reconcileDiscordEvents(outboxEnv(), NOW)).rejects.toThrow();
+    expect(upserts()).toEqual(["f1"]);
+  });
+});

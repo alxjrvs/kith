@@ -62,28 +62,34 @@ describe("settings", () => {
     }
   });
 
-  it("takes the newer word when the old Worker wrote a key after the migration copied it", async () => {
+  it("settles the global rows in migration 0031: the newer word wins, then they go", async () => {
     await setSetting(env, SETTING_KEYS.pollWindowHours, 72, FIRST_CIRCLE_ID);
-    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, '48', unixepoch() + 5)")
-      .bind(SETTING_KEYS.pollWindowHours)
-      .run();
-    expect(await getSetting(env, SETTING_KEYS.pollWindowHours, FIRST_CIRCLE_ID)).toBe(48);
+    await setSetting(env, SETTING_KEYS.jeopardyLeadHours, 24, FIRST_CIRCLE_ID);
+    // One the old Worker wrote after 0029 copied it, and one 0029 already had.
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, '48', unixepoch() + 5)").bind(
+        SETTING_KEYS.pollWindowHours,
+      ),
+      env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, '12', unixepoch() - 60)").bind(
+        SETTING_KEYS.jeopardyLeadHours,
+      ),
+      env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, '\"token-1\"')").bind(SETTING_KEYS.googleSyncToken),
+    ]);
 
-    // A write through the new code is the word from then on, and takes the old row with it.
-    await setSetting(env, SETTING_KEYS.pollWindowHours, 24, FIRST_CIRCLE_ID);
-    expect(await getSetting(env, SETTING_KEYS.pollWindowHours, FIRST_CIRCLE_ID)).toBe(24);
-    const legacy = await env.DB.prepare("SELECT key FROM settings WHERE key = ?").bind(SETTING_KEYS.pollWindowHours).first();
-    expect(legacy).toBeNull();
+    for (const query of settle()) await env.DB.prepare(query).run();
+
+    expect(await getSetting(env, SETTING_KEYS.pollWindowHours, FIRST_CIRCLE_ID)).toBe(48);
+    expect(await getSetting(env, SETTING_KEYS.jeopardyLeadHours, FIRST_CIRCLE_ID)).toBe(24);
+    const left = await env.DB.prepare("SELECT key FROM settings ORDER BY key").all<{ key: string }>();
+    expect(left.results.map((r) => r.key)).toEqual([SETTING_KEYS.googleSyncToken]);
   });
 
-  it("ignores an old row the migration already copied", async () => {
-    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, '48', unixepoch() - 60)")
-      .bind(SETTING_KEYS.pollWindowHours)
-      .run();
-    await env.DB.prepare("INSERT INTO circle_settings (circle_id, key, value) VALUES ('kith', ?, '72')")
-      .bind(SETTING_KEYS.pollWindowHours)
-      .run();
-    expect(await getSetting(env, SETTING_KEYS.pollWindowHours, FIRST_CIRCLE_ID)).toBe(72);
+  it("copies and removes every one of a circle's keys in migration 0031, and none of Kith's own", () => {
+    const [copy, remove] = settle();
+    const keys = (sql: string | undefined) =>
+      new Set([...(sql ?? "").matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]).filter((k) => k !== "kith" && k !== "$"));
+    expect(keys(copy)).toEqual(CIRCLE_KEYS);
+    expect(keys(remove)).toEqual(new Set([...CIRCLE_KEYS, SETTING_KEYS.guildId]));
   });
 
   it("copies every one of a circle's keys in migration 0029, and none of Kith's own", () => {
@@ -93,3 +99,10 @@ describe("settings", () => {
     expect(new Set(listed)).toEqual(CIRCLE_KEYS);
   });
 });
+
+/** Migration 0031's statements after its circle backfills: copy, then delete. */
+function settle(): string[] {
+  const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0031_"));
+  if (!migration) throw new Error("no migration 0031");
+  return migration.queries.filter((q) => !q.includes("UPDATE `campaigns`") && !/UPDATE `(games|game_days|date_polls)`/.test(q));
+}

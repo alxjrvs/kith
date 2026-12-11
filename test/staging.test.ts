@@ -161,3 +161,20 @@ describe("choosing a test", () => {
     await putGame(env, "test-ti", { name: "Test TI", staging: true }, "jrvs");
   });
 });
+
+describe("a game another circle holds", () => {
+  it("is not written over by a console game of the same name", async () => {
+    await run("INSERT OR IGNORE INTO circles (id, name, slug) VALUES ('second', 'Second', 'second')");
+    await run("INSERT INTO games (id, name, circle_id) VALUES ('mothership', 'Mothership', 'second')");
+    try {
+      await expect(putGame(env, undefined, { name: "Mothership" }, "jrvs")).rejects.toThrow(/another circle/);
+      const row = await env.DB.prepare("SELECT circle_id FROM games WHERE id = 'mothership'").first<{
+        circle_id: string;
+      }>();
+      expect(row?.circle_id).toBe("second");
+    } finally {
+      await run("DELETE FROM games WHERE circle_id = 'second'");
+      await run("DELETE FROM circles WHERE id = 'second'");
+    }
+  });
+});

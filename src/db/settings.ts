@@ -135,18 +135,11 @@ export async function getSetting<T>(env: Env, key: SettingKey, circleId: string)
   }
   if (CIRCLE_KEYS.has(key)) {
     const row = await d
-      .select({ value: schema.circleSettings.value, updatedAt: schema.circleSettings.updatedAt })
+      .select({ value: schema.circleSettings.value })
       .from(schema.circleSettings)
       .where(and(eq(schema.circleSettings.circleId, circleId), eq(schema.circleSettings.key, key)))
       .get();
-    if (circleId !== FIRST_CIRCLE_ID) return row?.value as T | undefined;
-    // Until p9/6 removes them, the first circle's keys may still have a row in
-    // `settings`, and one written there after migration 0029 copied it (by the
-    // Worker still live in the minute before this code) is the newer word.
-    // Every write below removes that row, so it can only be newer that way.
-    const legacy = await d.select().from(schema.settings).where(eq(schema.settings.key, key)).get();
-    const newer = legacy && (!row || legacy.updatedAt > row.updatedAt) ? legacy : row;
-    return newer?.value as T | undefined;
+    return row?.value as T | undefined;
   }
   // A key that is neither (a smoke tally, an unknown key) still lives in
   // `settings`, as it did before circles.
@@ -193,11 +186,7 @@ export function settingWrites(
             target: [schema.circleSettings.circleId, schema.circleSettings.key],
             set: { value, updatedAt: sql`(unixepoch())` },
           });
-    // The first circle's old global row, if any, goes with every write: from
-    // here on the circle's row is the only word (see `getSetting`).
-    const legacy =
-      circleId === FIRST_CIRCLE_ID ? [d.delete(schema.settings).where(eq(schema.settings.key, key))] : [];
-    return [write, ...legacy];
+    return [write];
   }
   return globalWrite(env, key as GlobalSettingKey, cleared ? null : value);
 }

@@ -218,6 +218,13 @@
       "when": 1796962352341,
       "tag": "0030_circle_organisers",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1796963417068,
+      "tag": "0031_circles_settled",
+      "breakpoints": true
     }
   ]
 }
