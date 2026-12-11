@@ -11,6 +11,7 @@ import { armPollClose, CLOSE_JOB } from "./schedule.ts";
 import type { ParsedDate } from "./parse-dates.ts";
 import type { WinRule } from "./win-rule.ts";
 import type { InteractionUser } from "../discord/types.ts";
+import { circleForPoll } from "../circles/index.ts";
 
 /**
  * Writing a poll and asking for it to be posted.
@@ -112,6 +113,7 @@ export async function openPoll(
    * read from the row that holds it.
    */
   const parent = campaignId ?? (await campaignOf(env, targetSessionId));
+  const circleId = await circleForPoll(env, parent, gameId);
 
   const windowHours =
     (await getSetting<number>(env, SETTING_KEYS.pollWindowHours)) ?? DEFAULT_WINDOW_HOURS;
@@ -141,6 +143,7 @@ export async function openPoll(
         id: pollId,
         ...(targetSessionId ? { targetSessionId } : {}),
         ...(parent ? { campaignId: parent } : {}),
+        ...(circleId ? { circleId } : {}),
         ...(gameId ? { gameId } : {}),
         ...(gameDayKind ? { gameDayKind } : {}),
         winRule: derived.winRule,

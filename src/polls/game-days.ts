@@ -93,6 +93,8 @@ export async function mintStatements(env: Env, pollId: string, wonIds: string[])
     d.insert(schema.gameDays).values(
       minted.map(({ dayId, date }) => ({
         id: dayId,
+        // A day a poll mints is in the poll's circle.
+        ...(poll.circleId ? { circleId: poll.circleId } : {}),
         kind,
         startsAt: date.startsAt,
         endsAt: date.endsAt,

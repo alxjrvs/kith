@@ -108,6 +108,8 @@ describe("what this PR does not do", () => {
     const columns = await env.DB.prepare("PRAGMA table_info(game_days)").all();
     expect((columns.results as { name: string }[]).map((c) => c.name).sort()).toEqual([
       "capacity",
+      // Added by p9/2: the circle the day belongs to.
+      "circle_id",
       "created_at",
       "discord_channel_id",
       "discord_message_id",

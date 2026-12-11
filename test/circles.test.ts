@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
 import { SETTING_KEYS, clearSetting, setSetting } from "../src/db/settings.ts";
 import { putSetting } from "../src/console/settings.ts";
-import { FIRST_CIRCLE_ID, circleById, circleOfGuild } from "../src/circles/index.ts";
+import { FIRST_CIRCLE_ID, circleById, circleForPoll, circleOfGuild } from "../src/circles/index.ts";
+import { openPoll } from "../src/polls/open.ts";
 
 /**
  * Circles, phase 9's foundation. The first circle is made by migration 0027
@@ -18,9 +19,14 @@ const backfill = (() => {
   return statement;
 })();
 
+/**
+ * Run the migration's statement again, as an upsert: the first circle can't be
+ * deleted once a campaign or game points at it, so it is overwritten in place.
+ */
 async function rerunBackfill() {
-  await db(env).delete(schema.circles).where(eq(schema.circles.id, FIRST_CIRCLE_ID));
-  await env.DB.prepare(backfill).run();
+  const upsert = `${backfill.trim().replace(/;$/, "")}
+    ON CONFLICT(id) DO UPDATE SET owner_user_id = excluded.owner_user_id, guild_id = excluded.guild_id`;
+  await env.DB.prepare(upsert).run();
 }
 
 describe("the first circle", () => {
@@ -123,5 +129,38 @@ describe("circleOfGuild", () => {
     await expect(
       db(env).insert(schema.circles).values({ id: "second", name: "Second", slug: "second", guildId: "guild-1" }),
     ).rejects.toThrow();
+  });
+});
+
+describe("a date poll's circle", () => {
+  beforeEach(async () => {
+    await db(env).insert(schema.circles).values({ id: "second", name: "Second", slug: "second" }).onConflictDoNothing();
+  });
+
+  it("is its campaign's circle, then its game's", async () => {
+    await db(env).insert(schema.games).values({ id: "g-second", name: "Game", circleId: "second" });
+    await db(env)
+      .insert(schema.campaigns)
+      .values({ id: "c-second", name: "Campaign", kind: "run", circleId: "second" });
+
+    expect(await circleForPoll(env, "c-second", undefined)).toBe("second");
+    expect(await circleForPoll(env, undefined, "g-second")).toBe("second");
+    expect(await circleForPoll(env, "c-missing", "g-second")).toBe("second");
+    expect(await circleForPoll(env, undefined, undefined)).toBeUndefined();
+  });
+
+  it("is written on the poll when one is opened", async () => {
+    await db(env).insert(schema.games).values({ id: "g-open", name: "Game", circleId: "second" }).onConflictDoNothing();
+    const result = await openPoll(env, {
+      actor: { id: "opener", username: "opener", global_name: null },
+      gameId: "g-open",
+      gameDayKind: "single",
+      channelId: "chan",
+      dates: [{ startsAt: 2_000_000_000, endsAt: 2_000_010_000, source: "a day" }],
+      now: new Date("2026-12-11T00:00:00Z"),
+    });
+    expect(result.ok).toBe(true);
+    const poll = await db(env).select().from(schema.datePolls).where(eq(schema.datePolls.gameId, "g-open")).get();
+    expect(poll?.circleId).toBe("second");
   });
 });

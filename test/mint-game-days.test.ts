@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { mintStatements } from "../src/polls/game-days.ts";
+import { mintGameDays, mintStatements } from "../src/polls/game-days.ts";
 import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
 import { mintId } from "../src/db/ids.ts";
 import { createApp } from "../src/http/app.ts";
@@ -311,5 +311,41 @@ describe("the claim this file makes", () => {
     const won = (await pollDates()).filter((date) => date.outcome === "won");
     expect(won).toHaveLength(2);
     for (const date of won) expect(date.gameDayId).not.toBeNull();
+  });
+});
+
+describe("the circle a minted day belongs to", () => {
+  beforeEach(async () => {
+    await db(env).insert(schema.circles).values({ id: "second", name: "Second", slug: "second" });
+  });
+  afterEach(async () => {
+    await db(env).delete(schema.pollResponses);
+    await db(env).delete(schema.pollDates);
+    await db(env).delete(schema.datePolls);
+    await db(env).delete(schema.gameDays);
+    await db(env).delete(schema.games);
+    await db(env).delete(schema.users);
+    await db(env).delete(schema.circles).where(eq(schema.circles.id, "second"));
+  });
+
+  it("is the poll's circle", async () => {
+    await seed({ circleId: "second" });
+    await mintGameDays(env, POLL, [dates[0]!]);
+
+    expect((await days()).map((day) => day.circleId)).toEqual(["second"]);
+  });
+
+  it("is the first circle for a poll written without one", async () => {
+    await seed();
+    expect((await db(env).select().from(schema.datePolls).get())?.circleId).toBe("kith");
+    await mintGameDays(env, POLL, [dates[0]!]);
+    expect((await days()).map((day) => day.circleId)).toEqual(["kith"]);
+  });
+
+  it("falls back to the first circle for a poll whose circle is null", async () => {
+    await seed();
+    await env.DB.prepare("UPDATE date_polls SET circle_id = NULL").run();
+    await mintGameDays(env, POLL, [dates[0]!]);
+    expect((await days()).map((day) => day.circleId)).toEqual(["kith"]);
   });
 });

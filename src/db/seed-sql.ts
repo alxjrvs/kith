@@ -1,3 +1,5 @@
+import { FIRST_CIRCLE_ID } from "./schema.ts";
+
 /**
  * The SQL that puts one campaign and one session into D1 — phase 1 has no
  * console and no lifecycle, so the one hardcoded campaign is seeded by hand.
@@ -106,10 +108,11 @@ export function seedStatements(campaign: CampaignSeed, session: SessionSeed): st
   const overwritten = columns.filter((c) => c.spoken);
 
   return [
-    `INSERT INTO campaigns (id, ${columns.map((c) => c.column).join(", ")}, state)
-     VALUES (${lit(campaignId)}, ${columns.map((c) => c.value).join(", ")}, 'RUNNING')
+    `INSERT INTO campaigns (id, ${columns.map((c) => c.column).join(", ")}, state, circle_id)
+     VALUES (${lit(campaignId)}, ${columns.map((c) => c.value).join(", ")}, 'RUNNING', ${lit(FIRST_CIRCLE_ID)})
      ON CONFLICT(id) DO UPDATE SET
        ${overwritten.map((c) => `${c.column} = excluded.${c.column}`).join(",\n       ")},
+       circle_id = COALESCE(campaigns.circle_id, excluded.circle_id),
        updated_at = unixepoch()`,
 
     `INSERT INTO sessions

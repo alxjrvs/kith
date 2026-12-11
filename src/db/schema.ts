@@ -41,6 +41,9 @@ export const users = sqliteTable("users", {
   updatedAt: integer("updated_at").notNull().default(now),
 });
 
+/** The group Kith was built for. Its id is fixed so code and migrations can name it. */
+export const FIRST_CIRCLE_ID = "kith";
+
 /**
  * A circle is one Discord server's space: its tables, its channels, its clock,
  * and the GM who connected it (Jrvs, 2026-12-11: "broadly, one circle = one
@@ -122,6 +125,14 @@ export const games = sqliteTable(
   {
     /** A slug, like every other id Kith mints. */
     id: text("id").primaryKey(),
+    /**
+     * The circle this belongs to (phase 9). Every insert through Drizzle gets
+     * the first circle until a second one can exist; p9/6 takes the default
+     * away, so a missing circle fails rather than landing in the first one.
+     */
+    circleId: text("circle_id")
+      .references(() => circles.id)
+      .$defaultFn(() => FIRST_CIRCLE_ID),
     name: text("name").notNull(),
     /** Both nullable: plenty of games are happy with however many turn up. */
     minPlayers: integer("min_players"),
@@ -169,6 +180,14 @@ export const campaigns = sqliteTable(
   {
     /** A slug, not a snowflake: Kith's own id, stable across Discord objects. */
     id: text("id").primaryKey(),
+    /**
+     * The circle this belongs to (phase 9). Every insert through Drizzle gets
+     * the first circle until a second one can exist; p9/6 takes the default
+     * away, so a missing circle fails rather than landing in the first one.
+     */
+    circleId: text("circle_id")
+      .references(() => circles.id)
+      .$defaultFn(() => FIRST_CIRCLE_ID),
     name: text("name").notNull(),
     /** run = we play it here, play = someone else runs it, tracked = calendar only. */
     kind: text("kind", { enum: ["run", "play", "tracked"] }).notNull(),
@@ -814,6 +833,14 @@ export const discordTokens = sqliteTable("discord_tokens", {
  */
 export const gameDays = sqliteTable("game_days", {
   id: text("id").primaryKey(),
+  /**
+   * The circle this belongs to (phase 9). Every insert through Drizzle gets
+   * the first circle until a second one can exist; p9/6 takes the default
+   * away, so a missing circle fails rather than landing in the first one.
+   */
+  circleId: text("circle_id")
+    .references(() => circles.id)
+    .$defaultFn(() => FIRST_CIRCLE_ID),
   /** One table, or several running alongside each other on the same day. */
   kind: text("kind", { enum: ["single", "multi"] })
     .notNull()
@@ -925,6 +952,14 @@ export const datePolls = sqliteTable(
   "date_polls",
   {
     id: text("id").primaryKey(),
+    /**
+     * The circle this belongs to (phase 9). Every insert through Drizzle gets
+     * the first circle until a second one can exist; p9/6 takes the default
+     * away, so a missing circle fails rather than landing in the first one.
+     */
+    circleId: text("circle_id")
+      .references(() => circles.id)
+      .$defaultFn(() => FIRST_CIRCLE_ID),
     /**
      * The session this poll is trying to move, or null for a poll that is
      * looking for a day rather than moving one.

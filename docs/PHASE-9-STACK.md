@@ -28,11 +28,11 @@ first circle by backfill, and the suite that passes today passes after every sli
 | Slice | What lands |
 | --- | --- |
 | `p9/1-circles` | The `circles` table and the first circle, backfilled from today's settings (guild, admin). Its backfill reads settings at migration time, so until `p9/4` moves their readers, every write of the guild or admin setting (`setSetting`, `clearSetting`, the console's `putSetting`) writes the circle in the same batch, and the adopt-ids SQL updates it beside the setting. An admin changed in the minute between the migration and the new Worker going live would slip past, so `p9/4` re-copies both before it drops the keys. Nothing else reads it yet. |
-| `p9/2-circle-ids` | `circle_id` on `campaigns`, `games`, `game_days` and `date_polls`, backfilled to the first circle, and set on every insert. |
+| `p9/2-circle-ids` | `circle_id` on `campaigns`, `games`, `game_days` and `date_polls`, backfilled to the first circle. Drizzle fills it with the first circle on insert for now (raw SQL inserts get null until `p9/6`); a poll takes its campaign's or game's circle, and a day it mints takes the poll's. |
 | `p9/3-circle-settings` | `circle_settings`, filled from the global keys that belong to a server. `circleSetting(env, circleId, key)` and the console's Settings read and write it. |
 | `p9/4-settings-callers` | Every reader of a per-circle key asks through the row's circle: attendance, sessions, polls, game days, the hub, Discord. `getSetting` keeps only the true globals. |
 | `p9/5-can-act` | `circle_organisers` and one permission function, `canAct`, beside `canSee`. Owner, organisers, the server's organiser role, and a campaign's GMs. It replaces `isOrganiser`. |
-| `p9/6-second-circle` | A `staging` flag on circles, and a staging second circle runs through the suite: its campaigns post to its own channels, its organisers can't touch the first circle's games, and vice versa. AGENTS.md names the rule. |
+| `p9/6-second-circle` | The first-circle default comes off, so an insert without a circle fails. A `staging` flag on circles, and a staging second circle runs through the suite: its campaigns post to its own channels, its organisers can't touch the first circle's games, and vice versa. AGENTS.md names the rule. |
 
 Each slice is green on its own. `p9/1`, `p9/2`, `p9/3` and `p9/5` carry migrations; every one is
 `ALTER TABLE ADD COLUMN` or a new table, never a rebuild (docs/GOTCHAS.md), and each

@@ -47,6 +47,7 @@ describe("seeding the one hardcoded campaign", () => {
       discord_role_id: "200",
       location_type: "external",
       state: "RUNNING",
+      circle_id: "kith",
     });
 
     expect(await env.DB.prepare("SELECT * FROM sessions").first()).toMatchObject({
