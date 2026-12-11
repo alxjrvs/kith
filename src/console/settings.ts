@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { SETTING_DEFAULTS, SETTING_KEYS, getSetting } from "../db/settings.ts";
+import { SETTING_DEFAULTS, SETTING_KEYS, getSetting, mirrorOnFirstCircle } from "../db/settings.ts";
 
 /**
  * The settings page: the keys, and only the keys.
@@ -206,6 +206,7 @@ export async function putSetting(
   const before = await getSetting(env, key);
 
   const d = db(env);
+  const mirror = mirrorOnFirstCircle(env, key, parsed);
   await d.batch([
     d
       .insert(schema.settings)
@@ -222,6 +223,7 @@ export async function putSetting(
       targetId: key,
       detail: { before: before ?? null, after: parsed },
     }),
+    ...(mirror ? [mirror] : []),
   ]);
 }
 
