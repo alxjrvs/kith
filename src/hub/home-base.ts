@@ -8,9 +8,9 @@ import { linksFor, pagesFor, type PageSummary, type TableLink } from "./knowledg
 import { listingFor, type Listing } from "./listings.ts";
 import { isMemberOf, isPlayingIn } from "./membership.ts";
 import { personFrom, type Person } from "./people.ts";
-import type { Viewer } from "./visibility.ts";
+import { canAct, type Viewer } from "./visibility.ts";
 import { charactersFor, type CmsCharacter } from "../cms/content.ts";
-import { isGmOf } from "../sessions/title.ts";
+import { HOME_CIRCLE, circleOfCampaign } from "../circles/index.ts";
 
 /**
  * Every game's home base, at `/games/<slug>`.
@@ -183,6 +183,19 @@ async function calendarUrlFor(
   return `${origin}/ics/${encodeURIComponent(holder.feedToken)}/${path}/${encodeURIComponent(id)}.ics`;
 }
 
+/**
+ * Whether to offer the rename control: `canAct` on the campaign's circle, as
+ * the write itself asks (`canNameSessionsOf`), but without asking Discord for
+ * a role on every page view. The site's cached organiser flag stands in for
+ * the role on `HOME_CIRCLE`'s campaigns.
+ */
+async function mayName(env: Env, campaignId: string, viewer: Viewer): Promise<boolean> {
+  if (!viewer.userId) return false;
+  const circleId = await circleOfCampaign(env, campaignId);
+  if (viewer.organiser && circleId === HOME_CIRCLE) return true;
+  return canAct(env, viewer.userId, { circleId, campaignId, memberRoles: [] });
+}
+
 async function campaignHome(env: Env, listing: Listing, viewer: Viewer, origin: string, now: Date): Promise<CampaignHome> {
   const member = await isMemberOf(env, "campaign", listing.id, viewer.userId);
   const agenda = await agendaFor(env, viewer, "public", now, HORIZON_DAYS);
@@ -195,7 +208,7 @@ async function campaignHome(env: Env, listing: Listing, viewer: Viewer, origin: 
     roster: await campaignRoster(env, listing, viewer.organiser || member, viewer.userId),
     upcoming: agenda.rows.filter((row) => row.campaignId === listing.id),
     past: viewer.userId ? await pastSessions(env, listing.id, now) : [],
-    canName: viewer.organiser || (await isGmOf(env, listing.id, viewer.userId)),
+    canName: await mayName(env, listing.id, viewer),
     calendarUrl: await calendarUrlFor(env, viewer, origin, "campaign", listing.id),
     links: await linksFor(env, "campaign", listing.id, viewer, member),
     pages: await pagesFor(env, "campaign", listing.id, viewer, member),

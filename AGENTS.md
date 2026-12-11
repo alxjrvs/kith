@@ -22,8 +22,12 @@ rules that are easy to violate by accident.
   exceptions are words people write on the site, because they can't reach the CMS:
   a player's own character, kept on their roster row, and a session's episode name,
   given by its GM afterwards and kept on the session row. `docs/CMS.md`.
-- **Discord is the only identity system.** `identify` scope only; roles come from the bot
-  token; never request `guilds`.
+- **Discord is the only identity system.** `identify` scope only; never request `guilds`.
+  Who may run a circle is `canAct` (`src/hub/visibility.ts`) and nothing else: its owner
+  and organisers, which Kith stores, its server's organiser role, read with the bot token
+  or off a signed interaction, and a campaign's GMs for that campaign. Beside it, only
+  the person an ask was sent to (a day's host, the GM a door request was DMed to, a
+  poll's opener) may answer that one ask.
 - **The command surface is four commands.** Administration belongs in the console. If a new
   command seems necessary, that is a sign the console needs a page.
 - **Signups attach to campaigns at formation and to game days — never to an individual

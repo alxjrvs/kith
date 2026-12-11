@@ -8,6 +8,7 @@ import { drainJobs } from "../src/jobs/drain.ts";
 import { find } from "../src/projection/publications.ts";
 import { postPollPost } from "../src/polls/post.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * Sent once, from a job. Two posts means two live selects, and the answers split
@@ -87,6 +88,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.campaigns)

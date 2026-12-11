@@ -10,6 +10,7 @@ import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * A winning date that is an anchor rather than a day. Which branch a poll takes
@@ -122,6 +123,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling", FIRST_CIRCLE_ID);
 });

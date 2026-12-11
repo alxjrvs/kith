@@ -15,6 +15,7 @@ import {
   type IcsEvent,
 } from "../src/ics/serialise.ts";
 import { moveSession } from "../src/polls/move.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The calendar text.
@@ -59,6 +60,7 @@ beforeEach(async () => {
   for (const table of ["attendance", "campaign_members", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
 });
 
 describe("line endings and folding", () => {

@@ -8,6 +8,7 @@ import { fakeDiscord } from "./discord.ts";
 import { openPollFromConsole } from "../src/console/polls.ts";
 import { FIND_A_DAY } from "../src/discord/interactions.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * A poll with no target — date-finding for the whole server. The rule under test
@@ -65,6 +66,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.schedulingChannelId, "chan-scheduling", FIRST_CIRCLE_ID);

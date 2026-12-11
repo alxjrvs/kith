@@ -11,6 +11,7 @@ import { drainJobs } from "../src/jobs/drain.ts";
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * A running campaign's sessions take no signups: the morning of, its channel
@@ -55,6 +56,7 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.timezone, "America/New_York", FIRST_CIRCLE_ID);
 });

@@ -12,6 +12,7 @@ import { normaliseTablesPlayed, tablesPlayedFor } from "../src/attendance/tables
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { fakeDiscord } from "./discord.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The optional field on the correction post.
@@ -152,6 +153,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await db(env)
     .insert(schema.users)
     .values({ discordId: HOST, username: "host", feedToken: "t-host" });

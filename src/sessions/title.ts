@@ -1,7 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { isOrganiser } from "../console/roles.ts";
+import { canAct } from "../hub/visibility.ts";
+import { circleOfCampaign } from "../circles/index.ts";
 
 /** Long enough for "This One Also Has a Thing That Kills You in One Hit (This Shouldn't Happen)". */
 export const SESSION_TITLE_MAX = 200;
@@ -52,13 +53,12 @@ export async function nameSession(
 }
 
 /**
- * The table's GM, from D1, or an organiser, read fresh with the bot token: a
- * write never trusts the site's minute-long organiser cache.
+ * Whoever may act on the campaign (its GMs, and its circle's owner and
+ * organisers), read fresh: a write never trusts the site's minute-long
+ * organiser cache. A Discord failure is an error, not "not yours".
  */
 export async function canNameSessionsOf(env: Env, campaignId: string, userId: string): Promise<boolean> {
-  if (await isGmOf(env, campaignId, userId)) return true;
-  // A Discord failure or an unseeded role is an error, not "not yours".
-  return isOrganiser(env, userId);
+  return canAct(env, userId, { circleId: await circleOfCampaign(env, campaignId), campaignId });
 }
 
 export async function isGmOf(env: Env, campaignId: string, userId: string | undefined): Promise<boolean> {

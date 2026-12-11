@@ -7,6 +7,7 @@ import { DISCORD_EVENT_HORIZON, enforceEventCap, surfacesFor } from "../src/camp
 import { materialiseHorizon } from "../src/campaigns/materialise.ts";
 import type { OutboxMessage } from "../src/env.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * Discord holds two upcoming events per campaign; D1 and Google run further
@@ -63,6 +64,7 @@ beforeEach(async () => {
   for (const table of ["jobs", "sessions", "campaigns", "games", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.timezone, "Europe/London", FIRST_CIRCLE_ID);
   await db(env).insert(schema.campaigns).values(campaign);
 });

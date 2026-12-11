@@ -7,6 +7,7 @@ import { SESSION_COOKIE, issueSession } from "../src/console/cookies.ts";
 import { agendaBetween, windowAround } from "../src/console/agenda.ts";
 import { upcomingWithTotal } from "../src/commands/upcoming.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * One query behind two agendas.
@@ -116,6 +117,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE, FIRST_CIRCLE_ID);
   await person("1001");

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The lease, and the half of it that was never collected.
@@ -36,6 +37,7 @@ beforeEach(async () => {
   for (const table of ["jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
 });
 
 describe("a job whose lease has run out", () => {

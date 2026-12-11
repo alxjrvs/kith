@@ -1,8 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { SETTING_KEYS, getSetting } from "../db/settings.ts";
 import { circleOf } from "../circles/index.ts";
+import { canAct } from "../hub/visibility.ts";
 import { rosterOf } from "../campaigns/roster.ts";
 import { decide } from "./win-rule.ts";
 import { pollView } from "./rows.ts";
@@ -29,7 +29,7 @@ import type { Interaction } from "../discord/types.ts";
 /**
  * May this person close this poll?
  *
- * The poll's opener, or somebody holding the organiser role. The roles come from
+ * The poll's opener, or whoever may run its circle or campaign. The roles come from
  * `interaction.member.roles` — the payload Discord signed and the endpoint
  * already verified — so this costs no REST call and needs no `guilds` scope. A
  * user cannot mint themselves this permission by tampering with anything they
@@ -41,19 +41,19 @@ import type { Interaction } from "../discord/types.ts";
  */
 export async function mayCanonise(
   env: Env,
-  poll: { openedBy: string | null; circleId: string | null },
+  poll: { openedBy: string | null; circleId: string | null; campaignId: string | null },
   interaction: Interaction,
   userId: string,
 ): Promise<boolean> {
   if (poll.openedBy && poll.openedBy === userId) return true;
-
-  const roleId = await getSetting<string>(env, SETTING_KEYS.organiserRoleId, circleOf(poll));
-  // Fail closed. An unseeded role id means nobody but the opener can canonise —
-  // wrong in a way somebody notices immediately, rather than everybody being an
-  // organiser, which is wrong in a way nobody notices until it matters.
-  if (!roleId) return false;
-
-  return interaction.member?.roles?.includes(roleId) ?? false;
+  // Whoever may run the poll's circle, or its campaign (`canAct`), with the
+  // roles read off the signed payload. Fails closed: a circle with no role
+  // set lets only its owner, its organisers and the campaign's GMs in.
+  return canAct(env, userId, {
+    circleId: circleOf(poll),
+    ...(poll.campaignId ? { campaignId: poll.campaignId } : {}),
+    memberRoles: interaction.member?.roles ?? [],
+  });
 }
 
 /** What the rule proposes for this poll, right now. */

@@ -11,6 +11,7 @@ import { classifyAll } from "../src/google/sync.ts";
 import { shapeOf } from "../src/google/classify.ts";
 import type { CalendarEvent } from "../src/google/sync.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * A GM dragged it.
@@ -130,6 +131,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await seed();
 });

@@ -62,6 +62,7 @@ beforeEach(async () => {
   for (const table of ["publications", "jobs", "sessions", "campaigns", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, `rg${++guilds}`, FIRST_CIRCLE_ID);
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);

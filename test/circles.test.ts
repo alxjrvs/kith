@@ -87,19 +87,15 @@ describe("the first circle follows the settings it was made from", () => {
     expect((await circleOfGuild(env, "guild-late"))?.id).toBe(FIRST_CIRCLE_ID);
   });
 
-  it("changes owner when the admin is changed in Settings, and loses it when cleared", async () => {
+  it("keeps its owner when the admin is changed or cleared: the admin is only who Kith DMs", async () => {
+    await env.DB.prepare("UPDATE circles SET owner_user_id = 'user-owner' WHERE id = 'kith'").run();
     await setSetting(env, SETTING_KEYS.adminUserId, "user-a", FIRST_CIRCLE_ID);
-    await setSetting(env, SETTING_KEYS.adminUserId, "user-b", FIRST_CIRCLE_ID);
-    expect((await circleById(env, FIRST_CIRCLE_ID))?.ownerUserId).toBe("user-b");
-
-    await clearSetting(env, SETTING_KEYS.adminUserId, FIRST_CIRCLE_ID);
-    expect((await circleById(env, FIRST_CIRCLE_ID))?.ownerUserId).toBeNull();
-  });
-
-  it("changes owner when an organiser edits the admin on the Settings page", async () => {
     await db(env).insert(schema.users).values({ discordId: "user-organiser", feedToken: "feed-organiser" }).onConflictDoNothing();
     await putSetting(env, SETTING_KEYS.adminUserId, "user-c", "user-organiser");
-    expect((await circleById(env, FIRST_CIRCLE_ID))?.ownerUserId).toBe("user-c");
+    expect((await circleById(env, FIRST_CIRCLE_ID))?.ownerUserId).toBe("user-owner");
+
+    await clearSetting(env, SETTING_KEYS.adminUserId, FIRST_CIRCLE_ID);
+    expect((await circleById(env, FIRST_CIRCLE_ID))?.ownerUserId).toBe("user-owner");
   });
 
   it("writes neither the setting nor the circle when the circle refuses the server", async () => {

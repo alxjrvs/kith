@@ -13,6 +13,7 @@ import {
   threadPublication,
 } from "../src/attendance/thread.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * A thread per session. What is worth testing is where the later posts go and
@@ -73,6 +74,7 @@ beforeEach(async () => {
   for (const table of ["publications", "attendance", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();

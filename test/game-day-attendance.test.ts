@@ -13,6 +13,7 @@ import { startSessionThread } from "../src/attendance/thread.ts";
 import { claimSeat, withdraw } from "../src/game-days/signups.ts";
 import { promoteFromWaitlist } from "../src/game-days/promote.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The seated are the roster.
@@ -106,6 +107,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)

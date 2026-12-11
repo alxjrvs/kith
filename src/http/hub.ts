@@ -3,7 +3,8 @@ import { and, eq } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { sessionFrom } from "../console/session.ts";
-import { isOrganiser } from "../console/roles.ts";
+import { canAct } from "../hub/visibility.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 import { personFrom } from "../hub/people.ts";
 import { ANONYMOUS, type Viewer } from "../hub/visibility.ts";
 import { listingFor, openListings } from "../hub/listings.ts";
@@ -388,11 +389,11 @@ export async function viewerOf(env: Env, cookie: string | undefined): Promise<Vi
 
   let organiser = false;
   try {
-    organiser = await isOrganiser(env, session.userId);
+    organiser = await canAct(env, session.userId, { circleId: HOME_CIRCLE });
     organiserSeen.set(session.userId, { value: organiser, until: Date.now() + ORGANISER_TTL_MS });
   } catch (error) {
-    // An unseeded role or Discord being slow means "not an organiser" here,
-    // not a broken page for everybody. The console's gate still says 503.
+    // Discord failing or being slow means "not an organiser" here, not a
+    // broken page for everybody.
     console.warn("organiser check failed on the site", error);
   }
   return { userId: session.userId, organiser };

@@ -14,6 +14,7 @@ import {
   sessionIdFor,
   transition,
 } from "../src/game-days/lifecycle.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The lifecycle as one function.
@@ -71,6 +72,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await db(env)
     .insert(schema.games)
     .values({ id: "blades", name: "Blades in the Dark", minPlayers: 3, maxPlayers: 4 });

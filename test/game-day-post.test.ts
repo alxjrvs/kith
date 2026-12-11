@@ -17,6 +17,7 @@ import {
 import { renderSignupPost, seatButtons } from "../src/game-days/render.ts";
 import { capacityOf, claimSeat, signupsForDay } from "../src/game-days/signups.ts";
 import { FIRST_CIRCLE_ID } from "../src/circles/index.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The seating stage's post. Send-only, once, and rendered from D1 — the same
@@ -123,6 +124,7 @@ beforeEach(async () => {
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1", FIRST_CIRCLE_ID);
   await db(env)
     .insert(schema.games)
