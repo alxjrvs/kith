@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "./index.ts";
+import { FIRST_CIRCLE_ID } from "../circles/index.ts";
 
 /**
  * Single-guild key/value. Kith adopts the Discord objects Hermuz created
@@ -111,13 +112,39 @@ export async function getSetting<T>(env: Env, key: SettingKey): Promise<T | unde
 }
 
 export async function setSetting(env: Env, key: SettingKey, value: unknown): Promise<void> {
-  await db(env)
+  const d = db(env);
+  const upsert = d
     .insert(schema.settings)
     .values({ key, value })
     .onConflictDoUpdate({
       target: schema.settings.key,
       set: { value, updatedAt: sql`(unixepoch())` },
     });
+  const mirror = mirrorOnFirstCircle(env, key, value);
+  await (mirror ? d.batch([upsert, mirror]) : upsert);
+}
+
+/**
+ * The first circle's server and owner were made from two of these keys
+ * (migration 0027), and until phase 9 moves their readers onto the circle both
+ * places hold them. Every write of either key (here, and the console's
+ * `putSetting`) carries this statement in the same batch, so the two never
+ * disagree: a guild seeded after the migration (a fresh cutover) or an admin
+ * changed in Settings reaches the circle in the same write, or neither does.
+ * Undefined for every other key.
+ */
+export function mirrorOnFirstCircle(env: Env, key: string, value: unknown) {
+  const id = value === null || value === undefined ? null : String(value);
+  const column =
+    key === SETTING_KEYS.guildId ? { guildId: id } : key === SETTING_KEYS.adminUserId ? { ownerUserId: id } : null;
+  if (!column) return undefined;
+  // An upsert, not an update: a database restored from before 0027, or one
+  // whose first circle was removed by hand, gets it back rather than a write
+  // that quietly changes nothing.
+  return db(env)
+    .insert(schema.circles)
+    .values({ id: FIRST_CIRCLE_ID, name: "Kith.town", slug: "kith", ...column })
+    .onConflictDoUpdate({ target: schema.circles.id, set: { ...column, updatedAt: sql`(unixepoch())` } });
 }
 
 /** Reads the guild id, or says plainly that cutover has not seeded it yet. */
@@ -128,7 +155,10 @@ export async function setSetting(env: Env, key: SettingKey, value: unknown): Pro
  * null in one — and absent is what every reader already treats as "not set".
  */
 export async function clearSetting(env: Env, key: SettingKey): Promise<void> {
-  await db(env).delete(schema.settings).where(eq(schema.settings.key, key));
+  const d = db(env);
+  const remove = d.delete(schema.settings).where(eq(schema.settings.key, key));
+  const mirror = mirrorOnFirstCircle(env, key, null);
+  await (mirror ? d.batch([remove, mirror]) : remove);
 }
 
 export async function requireGuildId(env: Env): Promise<string> {

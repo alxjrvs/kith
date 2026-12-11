@@ -111,6 +111,8 @@ if (flag("sql")) {
         `  ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch();`,
     );
   }
+  // The first circle (migration 0027) holds the server too; keep the two in step.
+  console.log(`UPDATE circles SET guild_id = '${adopted.guild.id.replaceAll("'", "''")}', updated_at = unixepoch() WHERE id = 'kith';`);
 } else {
   const pad = (s: string, n: number) => s.padEnd(n);
   console.log(`${guild.name}  guild=${guild.id}  application=${applicationId}\n`);

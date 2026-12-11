@@ -1,0 +1,53 @@
+# Phase 9 — Circles, as a stack
+
+Phase 9 is the first step of making Kith a dashboard for any GM rather than one
+group's tool. It is the foundation the plan
+([Kith for power GMs](https://claude.ai/artifact/4d1rstRsEW9QXZA8A9h2ZS)) puts under
+everything else: the `/v1` API (phase 10), the dashboard (phase 11) and the
+managed-table gateways (phase 12) all need to know whose a row is.
+
+The rule, in one sentence: **a circle is one Discord server's space, owned by the
+GM who connected it, and every campaign, game, game day and date poll belongs to
+exactly one.** (Jrvs, 2026-12-11: "broadly, one circle = one Discord".)
+
+Nothing a user sees changes in this phase. The group Kith runs today becomes the
+first circle by backfill, and the suite that passes today passes after every slice.
+
+## Decided
+
+- A circle holds at most one Discord server (`circles.guild_id`, unique, nullable:
+  a circle can exist before its server is connected). A GM with three servers has
+  three circles.
+- Kith stores each circle's owner and organisers itself. A circle with a server can
+  still grant organiser by a Discord role, read with the bot token as today. This
+  amends the AGENTS.md line "roles come from the bot token"; the last slice says so.
+- Co-GMs stay per campaign, as `campaign_members` rows with role `gm`.
+
+## The slices
+
+| Slice | What lands |
+| --- | --- |
+| `p9/1-circles` | The `circles` table and the first circle, backfilled from today's settings (guild, admin). Its backfill reads settings at migration time, so until `p9/4` moves their readers, every write of the guild or admin setting (`setSetting`, `clearSetting`, the console's `putSetting`) writes the circle in the same batch, and the adopt-ids SQL updates it beside the setting. An admin changed in the minute between the migration and the new Worker going live would slip past, so `p9/4` re-copies both before it drops the keys. Nothing else reads it yet. |
+| `p9/2-circle-ids` | `circle_id` on `campaigns`, `games`, `game_days` and `date_polls`, backfilled to the first circle, and set on every insert. |
+| `p9/3-circle-settings` | `circle_settings`, filled from the global keys that belong to a server. `circleSetting(env, circleId, key)` and the console's Settings read and write it. |
+| `p9/4-settings-callers` | Every reader of a per-circle key asks through the row's circle: attendance, sessions, polls, game days, the hub, Discord. `getSetting` keeps only the true globals. |
+| `p9/5-can-act` | `circle_organisers` and one permission function, `canAct`, beside `canSee`. Owner, organisers, the server's organiser role, and a campaign's GMs. It replaces `isOrganiser`. |
+| `p9/6-second-circle` | A `staging` flag on circles, and a staging second circle runs through the suite: its campaigns post to its own channels, its organisers can't touch the first circle's games, and vice versa. AGENTS.md names the rule. |
+
+Each slice is green on its own. `p9/1`, `p9/2`, `p9/3` and `p9/5` carry migrations; every one is
+`ALTER TABLE ADD COLUMN` or a new table, never a rebuild (docs/GOTCHAS.md), and each
+foreign key's `ON DELETE` is read back out of the generated SQL.
+
+## What no slice does
+
+- **Open sign-up.** Nobody can make a circle from the site yet. That is phase 14,
+  with the public hub.
+- **The bot in more than one server.** Commands stay registered on the first
+  circle's guild. Global commands come with sign-up.
+- **The door per circle.** `server_requests` is keyed by user and stays the first
+  circle's. A request to join a different server needs its key widened, and that
+  waits for a second real server.
+- **Words.** The first circle stays on kith-cms. The D1 path for other circles'
+  words arrives with the dashboard.
+- **`links`, `pages`, stop signs and suggestions** gain no column: each belongs to a
+  campaign or a game day and takes its circle from there.
