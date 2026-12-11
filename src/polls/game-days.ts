@@ -4,6 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { db, schema } from "../db/index.ts";
 import { singleNamesGame } from "../db/schema.ts";
 import { mintId } from "../db/ids.ts";
+import { circleOf } from "../circles/index.ts";
 
 /**
  * One day per winning date.
@@ -94,7 +95,7 @@ export async function mintStatements(env: Env, pollId: string, wonIds: string[])
       minted.map(({ dayId, date }) => ({
         id: dayId,
         // A day a poll mints is in the poll's circle.
-        ...(poll.circleId ? { circleId: poll.circleId } : {}),
+        circleId: circleOf(poll),
         kind,
         startsAt: date.startsAt,
         endsAt: date.endsAt,

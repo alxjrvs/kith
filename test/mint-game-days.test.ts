@@ -338,13 +338,6 @@ describe("the circle a minted day belongs to", () => {
     expect((await days()).map((day) => day.circleId)).toEqual(["second"]);
   });
 
-  it("is the first circle for a poll written without one", async () => {
-    await seed();
-    expect((await db(env).select().from(schema.datePolls).get())?.circleId).toBe("kith");
-    await mintGameDays(env, POLL, [dates[0]!]);
-    expect((await days()).map((day) => day.circleId)).toEqual(["kith"]);
-  });
-
   it("falls back to the first circle for a poll whose circle is null", async () => {
     await seed();
     await env.DB.prepare("UPDATE date_polls SET circle_id = NULL").run();

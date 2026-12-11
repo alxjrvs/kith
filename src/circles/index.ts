@@ -30,8 +30,7 @@ export function circleOfGuild(env: Env, guildId: string): Promise<Circle | undef
 /**
  * The circle a new date poll belongs to: its campaign's, or else the circle of
  * the session it moves (through that session's campaign or game day), or else
- * its game's, or else the first circle, as the insert's own default would
- * have said.
+ * its game's, or else the first circle as a fallback.
  */
 export async function circleForPoll(
   env: Env,
@@ -63,10 +62,9 @@ export async function circleForPoll(
 }
 
 /**
- * The circle a row belongs to. `circle_id` is still nullable (a raw SQL
- * insert gets none until p9/6 takes the insert default off and backfills), and
- * a row without one is the first circle's, as migration 0028 said of every row
- * it found.
+ * The circle a row belongs to. Every insert names its circle and migration
+ * 0031 backfilled the rest, so a null `circle_id` is a row only a test makes;
+ * it reads as the first circle's, a fallback.
  */
 export function circleOf(row: { circleId: string | null }): string {
   return row.circleId ?? FIRST_CIRCLE_ID;

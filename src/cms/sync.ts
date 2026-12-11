@@ -2,6 +2,7 @@ import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
 import { cmsConfigured } from "./client.ts";
 import { cmsGames, type CmsGame } from "./content.ts";
+import { HOME_CIRCLE } from "../circles/index.ts";
 
 /**
  * A game is born in EmDash (docs/CMS.md). This is the step that gives a newly
@@ -39,13 +40,22 @@ export async function syncGamesFromCms(env: Env): Promise<{ created: string[] }>
   return { created: fresh.map((g) => g.slug) };
 }
 
+/**
+ * The circle a game born in kith-cms joins. There is one CMS, kith.town's, so
+ * its games are `HOME_CIRCLE`'s until a circle can have words of its own.
+ */
+const CMS_CIRCLE = HOME_CIRCLE;
+
 function insertFor(env: Env, g: CmsGame) {
   const d = db(env);
   return g.category === "board_game"
-    ? d.insert(schema.games).values({ id: g.slug, name: g.name, category: "board" }).onConflictDoNothing()
+    ? d
+        .insert(schema.games)
+        .values({ id: g.slug, circleId: CMS_CIRCLE, name: g.name, category: "board" })
+        .onConflictDoNothing()
     : d
         .insert(schema.campaigns)
-        .values({ id: g.slug, name: g.name, kind: "run", visibility: g.visibility })
+        .values({ id: g.slug, circleId: CMS_CIRCLE, name: g.name, kind: "run", visibility: g.visibility })
         .onConflictDoNothing();
 }
 

@@ -28,6 +28,10 @@ rules that are easy to violate by accident.
   or off a signed interaction, and a campaign's GMs for that campaign. Beside it, only
   the person an ask was sent to (a day's host, the GM a door request was DMed to, a
   poll's opener) may answer that one ask.
+- **A row knows its circle.** Every campaign, game, game day and date poll names its
+  circle when it is made (`test/circle-inserts.test.ts` holds it), and reads only its own
+  circle's settings: `circleOf(row)`, `targetCircle(target)`. A view with no row reads
+  `HOME_CIRCLE`. One circle's organisers never act on another's games (`canAct`).
 - **The command surface is four commands.** Administration belongs in the console. If a new
   command seems necessary, that is a sign the console needs a page.
 - **Signups attach to campaigns at formation and to game days — never to an individual
