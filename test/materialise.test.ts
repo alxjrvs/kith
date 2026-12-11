@@ -36,7 +36,7 @@ function jobs() {
 }
 
 beforeEach(async () => {
-  for (const table of ["jobs", "attendance", "sessions", "campaigns", "games", "settings"]) {
+  for (const table of ["jobs", "attendance", "sessions", "campaigns", "games", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await setSetting(env, SETTING_KEYS.timezone, "Europe/London");

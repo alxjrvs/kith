@@ -6,7 +6,7 @@ import { FIRST_CIRCLE_ID } from "./schema.ts";
  *
  * It is a string builder rather than a drizzle insert because D1 is remote: the
  * operator pipes this into `wrangler d1 execute`, the same way the cutover
- * seeds `settings`. Keeping it here rather than in the script buys a test that
+ * seeds the first circle. Keeping it here rather than in the script buys a test that
  * runs the statements against a real migrated database.
  */
 
@@ -173,4 +173,25 @@ function lit(value: string | number | null | undefined): string {
     return String(value);
   }
   return `'${value.replaceAll("'", "''")}'`;
+}
+
+/**
+ * The SQL `scripts/adopt-ids.ts --sql` prints at cutover: the first circle's
+ * server, and the two settings a circle cannot run without, written onto that
+ * circle (phase 9). Piped into `wrangler d1 execute`, like the seed above.
+ */
+export function adoptionStatements(guildId: string, schedulingChannelId: string, timezone: string): string[] {
+  const settings: [string, string][] = [
+    ["discord.scheduling_channel_id", schedulingChannelId],
+    ["timezone", timezone],
+  ];
+  return [
+    `INSERT INTO circles (id, name, slug, guild_id) VALUES (${lit(FIRST_CIRCLE_ID)}, 'Kith.town', 'kith', ${lit(guildId)})
+     ON CONFLICT(id) DO UPDATE SET guild_id = excluded.guild_id, updated_at = unixepoch()`,
+    ...settings.map(
+      ([key, value]) =>
+        `INSERT INTO circle_settings (circle_id, key, value) VALUES (${lit(FIRST_CIRCLE_ID)}, ${lit(key)}, ${lit(JSON.stringify(value))})
+     ON CONFLICT(circle_id, key) DO UPDATE SET value = excluded.value, updated_at = unixepoch()`,
+    ),
+  ];
 }

@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/http/app.ts";
@@ -31,7 +32,7 @@ async function clickPing(target: string, user: { id: string; name: string }): Pr
 
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM users").run();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
 });
 
 describe("the phase-0 exit criterion", () => {

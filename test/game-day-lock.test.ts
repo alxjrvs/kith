@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -91,7 +92,7 @@ beforeEach(async () => {
     "game_days",
     "games",
     "users",
-    "settings",
+    "settings", "circle_settings",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
@@ -105,7 +106,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
 });
 
 describe("arming it", () => {

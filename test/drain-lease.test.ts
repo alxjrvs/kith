@@ -33,7 +33,7 @@ async function arm(id: string, over: Partial<typeof schema.jobs.$inferInsert> = 
 }
 
 beforeEach(async () => {
-  for (const table of ["jobs", "sessions", "campaigns", "users", "settings"]) {
+  for (const table of ["jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
 });

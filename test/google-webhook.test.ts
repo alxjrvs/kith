@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -50,7 +51,7 @@ function jobs() {
 
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM jobs").run();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.googleWatch, WATCH);
 });
 
@@ -78,7 +79,7 @@ describe("what it refuses", () => {
   });
 
   it("answers 404 when no channel has ever been opened", async () => {
-    await env.DB.prepare("DELETE FROM settings").run();
+    await resetSettings();
 
     expect((await push(good())).status).toBe(404);
     expect(await jobs()).toEqual([]);

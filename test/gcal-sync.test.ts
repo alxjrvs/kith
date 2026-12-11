@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
@@ -59,7 +60,7 @@ beforeEach(async () => {
   urls = [];
   replies = [];
   clearTokenCache();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
   await env.DB.prepare("DELETE FROM jobs").run();
 
   globalThis.fetch = (async (input: RequestInfo | URL) => {

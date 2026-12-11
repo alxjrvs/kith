@@ -86,7 +86,7 @@ beforeEach(async () => {
     "campaigns",
     "games",
     "users",
-    "settings",
+    "settings", "circle_settings",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }

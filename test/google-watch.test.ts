@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SETTING_KEYS, getSetting, setSetting } from "../src/db/settings.ts";
@@ -59,7 +60,7 @@ beforeEach(async () => {
   calls = [];
   opened = 0;
   clearTokenCache();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(

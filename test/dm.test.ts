@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -45,7 +46,7 @@ beforeEach(async () => {
   }) as typeof fetch;
 
   await env.DB.prepare("DELETE FROM users").run();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1");
   await db(env)
     .insert(schema.users)

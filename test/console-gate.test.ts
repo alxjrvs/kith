@@ -1,8 +1,9 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setSetting, clearSetting } from "../src/db/settings.ts";
 import { createApp } from "../src/http/app.ts";
 import { issueSession, SESSION_COOKIE } from "../src/console/cookies.ts";
 import { sessionFrom } from "../src/console/session.ts";
@@ -88,7 +89,7 @@ beforeEach(async () => {
 
   await env.DB.prepare("DELETE FROM discord_tokens").run();
   await env.DB.prepare("DELETE FROM users").run();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1");
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
 });
@@ -145,9 +146,7 @@ describe("the gate", () => {
 
   it("fails closed when the organiser role has not been seeded", async () => {
     await seedUser("1001");
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?")
-      .bind(SETTING_KEYS.organiserRoleId)
-      .run();
+    await clearSetting(env, SETTING_KEYS.organiserRoleId);
 
     // Nobody being an organiser is wrong in a way somebody notices at once.
     // Everybody being one is wrong in a way nobody notices until it matters.

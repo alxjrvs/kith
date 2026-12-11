@@ -15,7 +15,7 @@
  *                 its creator — the ones created by this application are the
  *                 ones Kith inherits
  *   --json FILE   the same, as a file to keep for phase 2 (#26)
- *   --sql         INSERTs for Kith's `settings`, to pipe into
+ *   --sql         the first circle's server and settings, to pipe into
  *                 `wrangler d1 execute orrey --remote --file`. The scheduling
  *                 channel is a human choice, so it is passed explicitly.
  *
@@ -24,6 +24,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { discordFetch } from "../src/discord/rest.ts";
+import { adoptionStatements } from "../src/db/seed-sql.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -99,20 +100,9 @@ if (flag("sql")) {
     console.error("--sql needs --scheduling-channel <id> naming a text channel in this guild.");
     process.exit(1);
   }
-  const rows: [string, unknown][] = [
-    ["discord.guild_id", adopted.guild.id],
-    ["discord.scheduling_channel_id", schedulingChannelId],
-    ["timezone", value("timezone") ?? "America/New_York"],
-  ];
-  for (const [key, v] of rows) {
-    const json = JSON.stringify(v).replaceAll("'", "''");
-    console.log(
-      `INSERT INTO settings (key, value) VALUES ('${key}', '${json}')\n` +
-        `  ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = unixepoch();`,
-    );
+  for (const statement of adoptionStatements(adopted.guild.id, schedulingChannelId, value("timezone") ?? "America/New_York")) {
+    console.log(`${statement};`);
   }
-  // The first circle (migration 0027) holds the server too; keep the two in step.
-  console.log(`UPDATE circles SET guild_id = '${adopted.guild.id.replaceAll("'", "''")}', updated_at = unixepoch() WHERE id = 'kith';`);
 } else {
   const pad = (s: string, n: number) => s.padEnd(n);
   console.log(`${guild.name}  guild=${guild.id}  application=${applicationId}\n`);

@@ -29,7 +29,7 @@ async function session(id: string, iso: string) {
 }
 
 beforeEach(async () => {
-  for (const table of ["attendance", "campaign_members", "sessions", "campaigns", "users", "settings"]) {
+  for (const table of ["attendance", "campaign_members", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await setSetting(env, SETTING_KEYS.guildId, "g1");

@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -57,7 +58,7 @@ beforeEach(async () => {
   sent = [];
   deleted = [];
   guildEvents = [];
-  for (const table of ["publications", "jobs", "sessions", "campaigns", "settings"]) {
+  for (const table of ["publications", "jobs", "sessions", "campaigns", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await setSetting(env, SETTING_KEYS.guildId, `rg${++guilds}`);
@@ -155,7 +156,7 @@ describe("the hourly Discord reconcile", () => {
   });
 
   it("does nothing before the guild is set", async () => {
-    await env.DB.prepare("DELETE FROM settings").run();
+    await resetSettings();
     await campaign("umbra", "RUNNING");
     await session("umbra-s1", "umbra", 1);
 

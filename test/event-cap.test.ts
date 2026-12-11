@@ -59,7 +59,7 @@ async function session(id: string, days: number, discordEventId: string | null =
 
 beforeEach(async () => {
   sent = [];
-  for (const table of ["jobs", "sessions", "campaigns", "games", "settings"]) {
+  for (const table of ["jobs", "sessions", "campaigns", "games", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await setSetting(env, SETTING_KEYS.timezone, "Europe/London");

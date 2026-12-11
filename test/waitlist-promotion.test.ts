@@ -79,7 +79,7 @@ beforeEach(async () => {
     return Response.json({ id: `msg-${calls.length}`, channel_id: "thread-1" });
   }) as typeof fetch;
 
-  for (const table of ["publications", "signups", "jobs", "game_days", "games", "users", "settings"]) {
+  for (const table of ["publications", "signups", "jobs", "game_days", "games", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await setSetting(env, SETTING_KEYS.guildId, "g1");

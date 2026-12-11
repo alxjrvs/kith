@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
@@ -70,7 +71,7 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM sessions").run();
   await env.DB.prepare("DELETE FROM campaigns").run();
   await env.DB.prepare("DELETE FROM users").run();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1");
   await seed();
 });

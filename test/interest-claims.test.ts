@@ -114,7 +114,7 @@ beforeEach(async () => {
     "publications",
     "discord_tokens",
     "users",
-    "settings",
+    "settings", "circle_settings",
     "audit_log",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();

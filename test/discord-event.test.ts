@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
@@ -63,7 +64,7 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM publications").run();
   await env.DB.prepare("DELETE FROM sessions").run();
   await env.DB.prepare("DELETE FROM campaigns").run();
-  await env.DB.prepare("DELETE FROM settings").run();
+  await resetSettings();
   guildId = `g${++guilds}`;
   await setSetting(env, SETTING_KEYS.guildId, guildId);
 });
@@ -254,7 +255,7 @@ describe("projecting a session to Discord", () => {
 
   it("says plainly when cutover has not seeded the guild id", async () => {
     await seed();
-    await env.DB.prepare("DELETE FROM settings").run();
+    await resetSettings();
 
     await expect(upsert()).rejects.toThrow(/discord.guild_id/);
     expect(calls).toEqual([]);
