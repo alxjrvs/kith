@@ -1,7 +1,8 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Env } from "../env.ts";
 import { db, schema } from "../db/index.ts";
-import { SETTING_DEFAULTS, SETTING_KEYS, getSetting, mirrorOnFirstCircle } from "../db/settings.ts";
+import { FIRST_CIRCLE_ID } from "../circles/index.ts";
+import { SETTING_DEFAULTS, SETTING_KEYS, getSetting, settingWrites } from "../db/settings.ts";
 
 /**
  * The settings page: the keys, and only the keys.
@@ -206,15 +207,8 @@ export async function putSetting(
   const before = await getSetting(env, key);
 
   const d = db(env);
-  const mirror = mirrorOnFirstCircle(env, key, parsed);
   await d.batch([
-    d
-      .insert(schema.settings)
-      .values({ key, value: parsed })
-      .onConflictDoUpdate({
-        target: schema.settings.key,
-        set: { value: parsed, updatedAt: sql`(unixepoch())` },
-      }),
+    ...settingWrites(env, key, parsed),
     d.insert(schema.auditLog).values({
       id: crypto.randomUUID(),
       actorUserId: actor,
@@ -223,7 +217,6 @@ export async function putSetting(
       targetId: key,
       detail: { before: before ?? null, after: parsed },
     }),
-    ...(mirror ? [mirror] : []),
   ]);
 }
 
@@ -277,7 +270,11 @@ function parse(field: Omit<SettingField, "value" | "fallback">, value: unknown):
   }
 }
 
-/** For the tests, and for anything that wants the row rather than the value. */
+/** For the tests: the first circle's stored row for one of its keys. */
 export function settingRow(env: Env, key: string) {
-  return db(env).select().from(schema.settings).where(eq(schema.settings.key, key)).get();
+  return db(env)
+    .select()
+    .from(schema.circleSettings)
+    .where(and(eq(schema.circleSettings.circleId, FIRST_CIRCLE_ID), eq(schema.circleSettings.key, key)))
+    .get();
 }

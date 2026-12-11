@@ -2,13 +2,14 @@ import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setSetting, clearSetting } from "../src/db/settings.ts";
 import { createApp } from "../src/http/app.ts";
 import { SESSION_COOKIE, issueSession } from "../src/console/cookies.ts";
 import { InteractionResponseType, InteractionType } from "../src/discord/types.ts";
 import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
 import { sessionDetail, syncStateOf } from "../src/console/session-detail.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The session rail. Read-only, and the thing worth testing is what it says when
@@ -86,10 +87,10 @@ beforeEach(async () => {
     "campaigns",
     "discord_tokens",
     "users",
-    "settings",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1");
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
   await person("1001");
@@ -207,7 +208,7 @@ describe("the links", () => {
   });
 
   it("has neither when the guild id has never been seeded", async () => {
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(SETTING_KEYS.guildId).run();
+    await clearSetting(env, SETTING_KEYS.guildId);
     await seed({ threadId: "thread-1", discordEventId: "event-1" });
 
     const detail = (await sessionDetail(env, "s"))!;

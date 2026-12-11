@@ -22,7 +22,7 @@ beforeEach(async () => {
     }
     return new Response("unexpected", { status: 500 });
   }) as typeof fetch;
-  for (const t of ["funnel_events", "server_requests", "interest_claims", "publications", "users", "settings"]) {
+  for (const t of ["funnel_events", "server_requests", "interest_claims", "publications", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
   await setSetting(env, SETTING_KEYS.guildId, "g1");

@@ -2,12 +2,13 @@ import { env } from "cloudflare:test";
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
-import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setSetting, clearSetting } from "../src/db/settings.ts";
 import { mintId } from "../src/db/ids.ts";
 import { createApp } from "../src/http/app.ts";
 import { InteractionResponseType, InteractionType, MessageFlags } from "../src/discord/types.ts";
 import { encodeCustomId } from "../src/discord/custom-id.ts";
 import { fakeDiscord } from "./discord.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * The rule proposes, the organiser disposes. The Canonise button sits on a post
@@ -115,10 +116,10 @@ beforeEach(async () => {
     "date_polls",
     "campaigns",
     "users",
-    "settings",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1");
   await setSetting(env, SETTING_KEYS.organiserRoleId, ORGANISER_ROLE);
   await seed();
@@ -177,9 +178,7 @@ describe("who may close a poll", () => {
   });
 
   it("fails closed when nobody has seeded the role id", async () => {
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?")
-      .bind(SETTING_KEYS.organiserRoleId)
-      .run();
+    await clearSetting(env, SETTING_KEYS.organiserRoleId);
 
     const res = await app.fetch(
       await click("canon", "someone-else", [ORGANISER_ROLE]),

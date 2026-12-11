@@ -103,7 +103,7 @@ beforeEach(async () => {
     "campaign_members",
     "campaigns",
     "users",
-    "settings",
+    "settings", "circle_settings",
   ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }

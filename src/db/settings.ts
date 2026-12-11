@@ -1,10 +1,12 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { Env } from "../env.ts";
 import { db, schema } from "./index.ts";
 import { FIRST_CIRCLE_ID } from "../circles/index.ts";
 
 /**
- * Single-guild key/value. Kith adopts the Discord objects Hermuz created
+ * The setting keys. Most are a circle's (`circle_settings`); see `getSetting`.
+ * Kith adopts the Discord objects Hermuz created
  * rather than making a parallel set, so these ids arrive at cutover and are
  * read from here afterwards — never guessed, never hardcoded.
  */
@@ -106,68 +108,153 @@ export const SETTING_DEFAULTS = {
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS] | (string & {});
 
-export async function getSetting<T>(env: Env, key: SettingKey): Promise<T | undefined> {
-  const row = await db(env).select().from(schema.settings).where(eq(schema.settings.key, key)).get();
+/**
+ * Kith-wide keys: there is one Kith calendar, so its push channel and sync
+ * cursor belong to no circle. Every other key is a circle's (phase 9), and the
+ * server itself is the circle's `guild_id` column rather than a row.
+ */
+const GLOBAL_KEYS: ReadonlySet<string> = new Set([SETTING_KEYS.googleWatch, SETTING_KEYS.googleSyncToken]);
+export const CIRCLE_KEYS: ReadonlySet<string> = new Set(
+  Object.values(SETTING_KEYS).filter((key) => !GLOBAL_KEYS.has(key) && key !== SETTING_KEYS.guildId),
+);
+
+/**
+ * Read a setting. A circle's key is read from that circle, the first one
+ * unless a caller names another; until p9/4 every caller reads the first.
+ */
+export async function getSetting<T>(
+  env: Env,
+  key: SettingKey,
+  circleId: string = FIRST_CIRCLE_ID,
+): Promise<T | undefined> {
+  const d = db(env);
+  if (key === SETTING_KEYS.guildId) {
+    const row = await d.select({ guildId: schema.circles.guildId }).from(schema.circles).where(eq(schema.circles.id, circleId)).get();
+    return (row?.guildId ?? undefined) as T | undefined;
+  }
+  if (CIRCLE_KEYS.has(key)) {
+    const row = await d
+      .select({ value: schema.circleSettings.value, updatedAt: schema.circleSettings.updatedAt })
+      .from(schema.circleSettings)
+      .where(and(eq(schema.circleSettings.circleId, circleId), eq(schema.circleSettings.key, key)))
+      .get();
+    if (circleId !== FIRST_CIRCLE_ID) return row?.value as T | undefined;
+    // Until p9/6 removes them, the first circle's keys may still have a row in
+    // `settings`, and one written there after migration 0029 copied it (by the
+    // Worker still live in the minute before this code) is the newer word.
+    // Every write below removes that row, so it can only be newer that way.
+    const legacy = await d.select().from(schema.settings).where(eq(schema.settings.key, key)).get();
+    const newer = legacy && (!row || legacy.updatedAt > row.updatedAt) ? legacy : row;
+    return newer?.value as T | undefined;
+  }
+  const row = await d.select().from(schema.settings).where(eq(schema.settings.key, key)).get();
   return row?.value as T | undefined;
 }
 
-export async function setSetting(env: Env, key: SettingKey, value: unknown): Promise<void> {
+/**
+ * The statements that write one setting, for a caller with a batch of its own
+ * (the console's `putSetting`, which writes its audit row in the same batch).
+ * `null` takes the setting away.
+ *
+ * The admin is also the circle's owner until the console can name one on its
+ * own, so writing it writes both, or neither.
+ */
+export function settingWrites(
+  env: Env,
+  key: SettingKey,
+  value: unknown,
+  circleId: string = FIRST_CIRCLE_ID,
+): [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]] {
   const d = db(env);
-  const upsert = d
-    .insert(schema.settings)
-    .values({ key, value })
-    .onConflictDoUpdate({
-      target: schema.settings.key,
-      set: { value, updatedAt: sql`(unixepoch())` },
-    });
-  const mirror = mirrorOnFirstCircle(env, key, value);
-  await (mirror ? d.batch([upsert, mirror]) : upsert);
+  const cleared = value === null || value === undefined;
+  if (key === SETTING_KEYS.guildId) {
+    return [circleColumn(env, circleId, { guildId: cleared ? null : String(value) })];
+  }
+  if (CIRCLE_KEYS.has(key)) {
+    const write = cleared
+      ? d
+          .delete(schema.circleSettings)
+          .where(and(eq(schema.circleSettings.circleId, circleId), eq(schema.circleSettings.key, key)))
+      : d
+          .insert(schema.circleSettings)
+          .values({ circleId, key, value })
+          .onConflictDoUpdate({
+            target: [schema.circleSettings.circleId, schema.circleSettings.key],
+            set: { value, updatedAt: sql`(unixepoch())` },
+          });
+    // The first circle's old global row, if any, goes with every write: from
+    // here on the circle's row is the only word (see `getSetting`).
+    const legacy =
+      circleId === FIRST_CIRCLE_ID ? [d.delete(schema.settings).where(eq(schema.settings.key, key))] : [];
+    if (key !== SETTING_KEYS.adminUserId) return [write, ...legacy];
+    // The circle row first: a first circle that has gone missing comes back
+    // before its setting row needs it.
+    return [circleColumn(env, circleId, { ownerUserId: cleared ? null : String(value) }), write, ...legacy];
+  }
+  return [
+    cleared
+      ? d.delete(schema.settings).where(eq(schema.settings.key, key))
+      : d
+          .insert(schema.settings)
+          .values({ key, value })
+          .onConflictDoUpdate({
+            target: schema.settings.key,
+            set: { value, updatedAt: sql`(unixepoch())` },
+          }),
+  ];
 }
 
 /**
- * The first circle's server and owner were made from two of these keys
- * (migration 0027), and until phase 9 moves their readers onto the circle both
- * places hold them. Every write of either key (here, and the console's
- * `putSetting`) carries this statement in the same batch, so the two never
- * disagree: a guild seeded after the migration (a fresh cutover) or an admin
- * changed in Settings reaches the circle in the same write, or neither does.
- * Undefined for every other key.
+ * One column on a circle. For the first circle it is an upsert, not an
+ * update: a database whose first circle was removed by hand gets it back
+ * rather than a write that quietly changes nothing.
  */
-export function mirrorOnFirstCircle(env: Env, key: string, value: unknown) {
-  const id = value === null || value === undefined ? null : String(value);
-  const column =
-    key === SETTING_KEYS.guildId ? { guildId: id } : key === SETTING_KEYS.adminUserId ? { ownerUserId: id } : null;
-  if (!column) return undefined;
-  // An upsert, not an update: a database restored from before 0027, or one
-  // whose first circle was removed by hand, gets it back rather than a write
-  // that quietly changes nothing.
-  return db(env)
+function circleColumn(env: Env, circleId: string, column: { guildId?: string | null; ownerUserId?: string | null }) {
+  const d = db(env);
+  if (circleId !== FIRST_CIRCLE_ID) {
+    return d
+      .update(schema.circles)
+      .set({ ...column, updatedAt: sql`(unixepoch())` })
+      .where(eq(schema.circles.id, circleId));
+  }
+  return d
     .insert(schema.circles)
     .values({ id: FIRST_CIRCLE_ID, name: "Kith.town", slug: "kith", ...column })
     .onConflictDoUpdate({ target: schema.circles.id, set: { ...column, updatedAt: sql`(unixepoch())` } });
 }
 
-/** Reads the guild id, or says plainly that cutover has not seeded it yet. */
+export async function setSetting(
+  env: Env,
+  key: SettingKey,
+  value: unknown,
+  circleId: string = FIRST_CIRCLE_ID,
+): Promise<void> {
+  await db(env).batch(settingWrites(env, key, value, circleId));
+}
+
 /**
  * Take a setting away, as opposed to writing an empty one.
  *
- * `settings.value` is NOT NULL, so "no value" is an absent row rather than a
- * null in one — and absent is what every reader already treats as "not set".
+ * `value` is NOT NULL, so "no value" is an absent row rather than a null in
+ * one — and absent is what every reader already treats as "not set".
  */
-export async function clearSetting(env: Env, key: SettingKey): Promise<void> {
-  const d = db(env);
-  const remove = d.delete(schema.settings).where(eq(schema.settings.key, key));
-  const mirror = mirrorOnFirstCircle(env, key, null);
-  await (mirror ? d.batch([remove, mirror]) : remove);
+export async function clearSetting(env: Env, key: SettingKey, circleId: string = FIRST_CIRCLE_ID): Promise<void> {
+  await db(env).batch(settingWrites(env, key, null, circleId));
 }
 
-export async function requireGuildId(env: Env): Promise<string> {
-  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId);
+/** Reads the guild id, or says plainly that cutover has not seeded it yet. */
+export async function requireGuildId(env: Env, circleId: string = FIRST_CIRCLE_ID): Promise<string> {
+  const guildId = await getSetting<string>(env, SETTING_KEYS.guildId, circleId);
   if (!guildId) throw new Error(`setting ${SETTING_KEYS.guildId} is not seeded — run the cutover`);
   return guildId;
 }
 
 /** A setting with its default, for the keys that have one. */
-export async function settingOr<T>(env: Env, key: SettingKey, fallback: T): Promise<T> {
-  return (await getSetting<T>(env, key)) ?? fallback;
+export async function settingOr<T>(
+  env: Env,
+  key: SettingKey,
+  fallback: T,
+  circleId: string = FIRST_CIRCLE_ID,
+): Promise<T> {
+  return (await getSetting<T>(env, key, circleId)) ?? fallback;
 }

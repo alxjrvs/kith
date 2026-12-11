@@ -70,6 +70,26 @@ export const circles = sqliteTable("circles", {
 });
 
 /**
+ * A circle's own settings: its channels, its clock, its lead times (phase 9).
+ * The same keys as `settings` (`SETTING_KEYS`), one row per circle and key.
+ * Only Kith-wide keys stay in `settings`: there is one Kith calendar, so its
+ * push channel and sync cursor are global. A circle's server is not a row here
+ * but `circles.guild_id`.
+ */
+export const circleSettings = sqliteTable(
+  "circle_settings",
+  {
+    circleId: text("circle_id")
+      .notNull()
+      .references(() => circles.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: text("value", { mode: "json" }).notNull(),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.circleId, t.key] })],
+);
+
+/**
  * Who may see a thing on the site.
  *
  * `public` is anyone, signed in or not: the catalog, open listings, splash

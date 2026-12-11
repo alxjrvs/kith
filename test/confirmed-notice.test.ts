@@ -3,13 +3,14 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "../src/db/index.ts";
 import { SESSION_CONFIRMED } from "../src/db/audit.ts";
-import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setSetting, clearSetting } from "../src/db/settings.ts";
 import { seedStatements } from "../src/db/seed-sql.ts";
 import { drainJobs } from "../src/jobs/drain.ts";
 import { find } from "../src/projection/publications.ts";
 import { loadProjectionTarget } from "../src/projection/target.ts";
 import { postNoticeOnce } from "../src/attendance/notice.ts";
 import { confirmedNotice } from "../src/attendance/render.ts";
+import { resetSettings } from "./reset-settings.ts";
 
 /**
  * "Anything changing from outside posts a new notice rather than mutating an old
@@ -74,9 +75,10 @@ beforeEach(async () => {
     return postResponse();
   }) as typeof fetch;
 
-  for (const table of ["audit_log", "publications", "attendance", "jobs", "sessions", "campaigns", "users", "settings"]) {
+  for (const table of ["audit_log", "publications", "attendance", "jobs", "sessions", "campaigns", "users"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
+  await resetSettings();
   await setSetting(env, SETTING_KEYS.guildId, "g1");
   for (const statement of seedStatements(campaign, session)) {
     await env.DB.prepare(statement).run();
@@ -230,7 +232,7 @@ describe("the crossing arms it", () => {
 
 describe("what must not burn the claim", () => {
   it("does not take one when the guild id has never been seeded", async () => {
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(SETTING_KEYS.guildId).run();
+    await clearSetting(env, SETTING_KEYS.guildId);
 
     await expect(
       postNoticeOnce(env, await target(), "confirmed", confirmedNotice(await target())),

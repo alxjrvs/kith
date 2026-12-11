@@ -4,7 +4,7 @@
  * Phase 1 has no console and no cadence, so the row that everything else in the
  * phase projects from is entered by hand. This prints SQL and writes nothing:
  * D1 is remote, so the operator reads it and then pipes it in, the same way the
- * cutover seeds `settings`.
+ * cutover seeds the first circle.
  *
  *   node --experimental-strip-types scripts/seed-session.ts \
  *     --name "Age of Umbra" --kind run \

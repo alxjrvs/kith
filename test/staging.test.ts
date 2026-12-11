@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { SETTING_KEYS, setSetting } from "../src/db/settings.ts";
+import { SETTING_KEYS, setSetting, clearSetting } from "../src/db/settings.ts";
 import { channelOf } from "../src/attendance/thread.ts";
 import { destinationForDay } from "../src/game-days/notice.ts";
 import { catalog } from "../src/hub/catalog.ts";
@@ -82,7 +82,7 @@ describe("where a test posts", () => {
   });
 
   it("posts nowhere, never the real channel, when Staging is not set", async () => {
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(SETTING_KEYS.stagingChannelId).run();
+    await clearSetting(env, SETTING_KEYS.stagingChannelId);
     expect(await channelOf(env, (await loadProjectionTarget(env, "test-s1"))!)).toBeUndefined();
     expect(await destinationForDay(env, "test-day")).toBeUndefined();
   });

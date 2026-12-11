@@ -95,7 +95,7 @@ beforeEach(async () => {
     return new Response("unexpected", { status: 500 });
   }) as typeof fetch;
 
-  for (const table of ["stop_signs", "suggestions", "audit_log", "jobs", "campaigns", "games", "discord_tokens", "users", "settings"]) {
+  for (const table of ["stop_signs", "suggestions", "audit_log", "jobs", "campaigns", "games", "discord_tokens", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await setSetting(env, SETTING_KEYS.guildId, "g1");

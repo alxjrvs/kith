@@ -1,3 +1,4 @@
+import { resetSettings } from "./reset-settings.ts";
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -19,6 +20,11 @@ const backfill = (() => {
   return statement;
 })();
 
+/** A row in the global `settings` table, where these keys lived before 0029. */
+async function seedLegacy(key: string, value: string) {
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").bind(key, JSON.stringify(value)).run();
+}
+
 /**
  * Run the migration's statement again, as an upsert: the first circle can't be
  * deleted once a campaign or game points at it, so it is overwritten in place.
@@ -31,7 +37,7 @@ async function rerunBackfill() {
 
 describe("the first circle", () => {
   beforeEach(async () => {
-    await db(env).delete(schema.settings);
+    await resetSettings();
     await rerunBackfill();
   });
 
@@ -43,15 +49,15 @@ describe("the first circle", () => {
   });
 
   it("takes its server and owner from the settings that named them", async () => {
-    await setSetting(env, SETTING_KEYS.guildId, "guild-1");
-    await setSetting(env, SETTING_KEYS.adminUserId, "user-admin");
+    await seedLegacy("discord.guild_id", "guild-1");
+    await seedLegacy("discord.admin_user_id", "user-admin");
     await rerunBackfill();
 
     expect(await circleById(env, FIRST_CIRCLE_ID)).toMatchObject({ guildId: "guild-1", ownerUserId: "user-admin" });
   });
 
   it("is still made when only the server is known", async () => {
-    await setSetting(env, SETTING_KEYS.guildId, "guild-1");
+    await seedLegacy("discord.guild_id", "guild-1");
     await rerunBackfill();
 
     const circle = await circleById(env, FIRST_CIRCLE_ID);
@@ -62,7 +68,7 @@ describe("the first circle", () => {
 
 describe("the first circle follows the settings it was made from", () => {
   beforeEach(async () => {
-    await db(env).delete(schema.settings);
+    await resetSettings();
     await rerunBackfill();
   });
 

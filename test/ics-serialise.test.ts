@@ -56,7 +56,7 @@ function unfold(text: string): string[] {
 }
 
 beforeEach(async () => {
-  for (const table of ["attendance", "campaign_members", "jobs", "sessions", "campaigns", "users", "settings"]) {
+  for (const table of ["attendance", "campaign_members", "jobs", "sessions", "campaigns", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
 });

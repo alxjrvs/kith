@@ -65,7 +65,7 @@ function states() {
 }
 
 beforeEach(async () => {
-  for (const table of ["signups", "game_days", "games", "users", "settings"]) {
+  for (const table of ["signups", "game_days", "games", "users", "settings", "circle_settings"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await db(env)
